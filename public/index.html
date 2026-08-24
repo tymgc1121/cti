@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CTI診断 — プロトタイプ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#ffffff;
+    --text:#1e1c1a;
+    --text-dim:#8a8378;
+    --line:#e6e1d6;
+    --accent:#8b3a42;
+    --accent-tint:#f3e6e6;
+    --radius-sm:4px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Shippori Mincho', serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  .badge{
+    position:fixed; top:16px; right:16px;
+    font-size:10px; letter-spacing:0.06em;
+    color:var(--text-dim);
+    background:var(--bg);
+    border:1px solid var(--line);
+    padding:6px 12px; border-radius:999px;
+    z-index:50;
+  }
+
+  #app{
+    min-height:100vh;
+    display:flex; align-items:center; justify-content:center;
+    padding:72px 22px;
+  }
+
+  .view{display:none; width:100%; max-width:540px;}
+  .view.active{display:flex; flex-direction:column;}
+
+  /* ---------- start ---------- */
+  .eyebrow{
+    font-size:11px; letter-spacing:0.16em;
+    color:var(--accent);
+    margin-bottom:18px; font-weight:700;
+    opacity:0; animation:riseIn 0.8s ease forwards;
+  }
+  .hero-title{
+    font-size:clamp(1.55rem, 4.2vw, 2.15rem);
+    font-weight:500; line-height:1.55;
+    margin:0 0 22px;
+    opacity:0; animation:riseIn 0.8s ease 0.12s forwards;
+  }
+  .hero-body{
+    color:var(--text); font-size:14px; line-height:1.9;
+    margin:0 0 6px; max-width:44ch;
+    opacity:0; animation:riseIn 0.8s ease 0.24s forwards;
+  }
+  .pre-cta-note{
+    font-size:12px; color:var(--text-dim); line-height:1.7;
+    margin:30px 0 0;
+    opacity:0; animation:riseIn 0.8s ease 0.46s forwards;
+  }
+  @keyframes riseIn{ from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:translateY(0);} }
+
+  .genre-select{
+    margin:40px 0 0;
+    opacity:0; animation:riseIn 0.8s ease 0.36s forwards;
+  }
+  .genre-label{ font-size:12px; color:var(--text-dim); margin-bottom:12px; }
+  .genre-options{ display:flex; gap:10px; flex-wrap:wrap; }
+  .genre-option{
+    flex:1; min-width:170px;
+    display:flex; align-items:center; gap:12px;
+    padding:15px 16px; border:1px solid var(--line); border-radius:6px;
+    background:var(--bg); color:var(--text);
+    font-family:'Shippori Mincho', serif; font-size:13.5px;
+    cursor:pointer; text-align:left; line-height:1.6;
+    transition:border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+  }
+  .genre-option:hover{ border-color:var(--accent); }
+  .genre-option.selected{ border-color:var(--accent); background:var(--accent-tint); color:var(--accent); font-weight:600; }
+  .genre-checkbox{
+    width:17px; height:17px; flex:0 0 auto; position:relative;
+    border:1.5px solid var(--line); border-radius:4px; background:var(--bg);
+    transition:border-color 0.2s ease, background 0.2s ease;
+  }
+  .genre-option.selected .genre-checkbox{ background:var(--accent); border-color:var(--accent); }
+  .genre-option.selected .genre-checkbox::after{
+    content:''; position:absolute; left:5px; top:1px; width:5px; height:9px;
+    border:solid #fff; border-width:0 2px 2px 0; transform:rotate(45deg);
+  }
+  .genre-hint{ font-size:11px; color:var(--text-dim); margin-top:10px; line-height:1.7; }
+
+  .occupation-radio{ border-radius:50%; }
+  .genre-option.selected .occupation-radio{ background:var(--bg); border-color:var(--accent); }
+  .genre-option.selected .occupation-radio::after{
+    content:''; position:absolute; left:3px; top:3px; width:9px; height:9px;
+    border-radius:50%; background:var(--accent); border:none; transform:none;
+  }
+  .genre-option.disabled{ opacity:0.4; cursor:not-allowed; }
+  .genre-option.disabled:hover{ border-color:var(--line); }
+
+  .btn-primary{
+    align-self:flex-start;
+    background:var(--accent); color:#fff;
+    border:none; padding:16px 34px;
+    font-family:'Shippori Mincho', serif;
+    font-size:15px; font-weight:600; letter-spacing:0.03em;
+    border-radius:999px; cursor:pointer;
+    transition: background 0.25s ease, transform 0.25s ease, opacity 0.25s ease;
+    margin-top:14px;
+  }
+  .btn-primary:hover{background:#732e35; transform:translateY(-1px);}
+  .btn-primary:focus-visible{outline:2px solid var(--accent); outline-offset:3px;}
+  .btn-primary:disabled{ opacity:0.32; cursor:not-allowed; transform:none; }
+  .btn-primary:disabled:hover{ background:var(--accent); }
+
+  .btn-ghost{
+    background:var(--bg); border:1px solid var(--line); color:var(--text);
+    padding:14px 24px; font-family:'Shippori Mincho', serif;
+    font-size:13px; font-weight:500; border-radius:999px; cursor:pointer;
+    transition:border-color 0.25s ease, color 0.25s ease;
+  }
+  .btn-ghost:hover{border-color:var(--accent); color:var(--accent);}
+  .btn-ghost:focus-visible{outline:2px solid var(--accent); outline-offset:3px;}
+
+  .btn-ghost-small{
+    display:block; margin:6px auto 0; width:auto;
+    font-size:11.5px; padding:9px 20px;
+  }
+
+  .cross-genre-btn{
+    width:100%; margin-bottom:14px;
+    border-color:var(--accent); color:var(--accent);
+  }
+  .cross-genre-btn:hover{ background:var(--accent-tint); }
+  .back-genre-btn{
+    width:100%; margin-bottom:22px;
+  }
+
+  /* ---------- quiz ---------- */
+  .dots{display:flex; gap:6px; margin-bottom:16px; flex-wrap:wrap;}
+  .dot{width:6px; height:6px; border-radius:50%; background:var(--line); transition:background 0.3s ease, transform 0.3s ease;}
+  .dot.done{background:var(--text-dim);}
+  .dot.current{background:var(--accent); transform:scale(1.4);}
+  .step-label{font-size:12px; color:var(--text-dim); margin-bottom:34px; letter-spacing:0.04em;}
+
+  .question-text{
+    font-size:clamp(1.2rem, 3.2vw, 1.45rem);
+    font-weight:500; line-height:2;
+    margin:0 0 30px;
+  }
+
+  .ab-list{margin-bottom:30px;}
+  .ab-line{
+    display:flex; gap:14px; align-items:flex-start;
+    padding:14px 0 14px 16px; border-left:1px solid var(--line);
+    font-size:14px; line-height:1.95; color:var(--text);
+    margin-bottom:2px;
+  }
+  .ab-mark{flex:0 0 auto; font-weight:700; color:var(--accent);}
+
+  .scale-wrap{ margin-bottom:36px; }
+  .scale-row{ display:flex; align-items:center; gap:12px; }
+  .scale-endpoint{
+    flex:0 0 auto;
+    font-family:'Shippori Mincho', serif;
+    font-weight:700; font-size:15px; color:var(--text);
+    width:18px; text-align:center;
+  }
+  .scale-track{ flex:1; display:flex; align-items:center; }
+  .scale-dot{
+    width:26px; height:26px; flex:0 0 auto;
+    border-radius:50%;
+    border:1.5px solid var(--line);
+    background:var(--bg);
+    cursor:pointer; padding:0;
+    transition:border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+  }
+  .scale-dot:hover{ border-color:var(--accent); transform:scale(1.08); }
+  .scale-dot.selected{ background:var(--accent); border-color:var(--accent); }
+  .scale-dot:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+  .scale-line{ flex:1 1 auto; height:1px; background:var(--line); min-width:8px; }
+  .scale-caption-row{
+    display:flex; justify-content:space-between;
+    font-size:11px; color:var(--text-dim);
+    margin:10px 30px 0;
+  }
+
+  .quiz-nav{display:flex; justify-content:space-between; align-items:center;}
+  .back-link{
+    background:none; border:none; color:var(--text-dim);
+    font-family:'Shippori Mincho', serif; font-size:12.5px;
+    cursor:pointer; padding:6px 0;
+  }
+  .back-link:hover{color:var(--text);}
+  .back-link:disabled{opacity:0.3; cursor:default;}
+
+  @media (max-width:480px){
+    .scale-endpoint{width:14px; font-size:13px;}
+    .scale-dot{width:24px; height:24px;}
+    .scale-caption-row{margin:10px 26px 0; font-size:10px;}
+    .genre-option{min-width:140px;}
+  }
+
+  /* ---------- loading ---------- */
+  #view-loading{align-items:center; text-align:center;}
+  .dev-dot{
+    width:7px; height:7px; border-radius:50%;
+    background:var(--accent); margin:0 auto 28px;
+    animation:pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes pulse{
+    0%,100%{transform:scale(1); opacity:1;}
+    50%{transform:scale(2.2); opacity:0.35;}
+  }
+  .dev-text{font-size:15px; color:var(--text);}
+  .dev-sub{font-size:12px; color:var(--text-dim); margin-top:10px;}
+
+  /* ---------- result ---------- */
+  .result-kicker{font-size:12px; letter-spacing:0.12em; color:var(--accent); font-weight:700; margin-bottom:20px;}
+
+  .type-name{
+    font-family:'Shippori Mincho', serif;
+    font-size:clamp(1.8rem, 5.5vw, 2.4rem);
+    font-style:italic; font-weight:500; color:var(--text);
+    text-align:center; margin:0 0 12px;
+  }
+  .type-tagline{
+    font-size:15px; font-weight:600; color:var(--text);
+    text-align:center; line-height:1.9; margin:0 0 24px; padding:0 12px;
+  }
+
+  .style-switch{
+    display:flex; gap:8px; justify-content:center; flex-wrap:wrap;
+    margin:0 0 30px;
+  }
+  .style-tab{
+    font-family:'Shippori Mincho', serif; font-size:12px;
+    padding:8px 18px; border-radius:999px;
+    border:1px solid var(--line); background:var(--bg); color:var(--text-dim);
+    cursor:pointer;
+    transition:border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+  }
+  .style-tab:hover{ border-color:var(--accent); color:var(--accent); }
+  .style-tab.active{ border-color:var(--accent); background:var(--accent); color:#fff; }
+
+  .section-block{margin-bottom:38px;}
+  .section-lead{
+    font-size:clamp(1.2rem, 3.2vw, 1.5rem);
+    line-height:1.9; color:var(--text); font-weight:600;
+    margin:0 0 14px; padding-top:20px; position:relative;
+  }
+  .section-lead::before{
+    content:''; position:absolute; top:0; left:0;
+    width:32px; height:2px; background:var(--accent);
+  }
+  .section-text{
+    font-size:16px; line-height:2.15; color:var(--text);
+    margin:0; white-space:pre-wrap;
+  }
+
+  .overview-text{
+    font-size:13.5px; line-height:1.9; color:var(--text-dim);
+    text-align:center; margin:0 0 50px; padding:0 6px;
+  }
+
+  .icon-btn-row{ display:flex; gap:10px; margin-bottom:14px; justify-content:center; }
+  .icon-btn{
+    width:44px; height:44px; border-radius:50%;
+    border:1px solid var(--line); background:var(--bg); color:var(--text);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; padding:0;
+    transition:border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+  }
+  .icon-btn svg{ width:18px; height:18px; display:block; }
+  .icon-btn:hover{ border-color:var(--accent); color:var(--accent); }
+  .icon-btn:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+
+  .debug-toggle-wrap{margin-top:36px; padding-top:20px; border-top:1px dashed var(--line);}
+  .debug-toggle{background:none; border:none; color:var(--text-dim); font-size:11.5px; font-family:'Shippori Mincho', serif; cursor:pointer; padding:0; text-decoration:underline; text-underline-offset:3px;}
+  .debug-toggle:hover{color:var(--text);}
+  .debug-panel{margin-top:16px; padding:18px 20px; background:#faf9f7; border:1px solid var(--line); border-radius:4px; font-size:12.5px; line-height:1.9; color:var(--text-dim);}
+  .debug-panel dl{margin:0;}
+  .debug-panel dt{font-weight:700; color:var(--text); margin-top:14px;}
+  .debug-panel dt:first-child{margin-top:0;}
+  .debug-panel dd{margin:4px 0 0;}
+
+  /* ---------- error ---------- */
+  #view-error{align-items:center; text-align:center;}
+  .error-title{font-size:1.3rem; margin:0 0 10px;}
+  .error-text{color:var(--text); font-size:13.5px; margin:0 0 26px; max-width:44ch;}
+
+  /* ---------- share card ---------- */
+  .share-card{
+    position:fixed; left:-9999px; top:0;
+    width:640px; min-height:900px;
+    padding:70px 56px;
+    background:#ffffff;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    font-family:'Shippori Mincho', serif;
+  }
+  .share-tag{font-size:15px; color:var(--accent); font-weight:700; letter-spacing:0.1em; margin-bottom:36px;}
+  .share-type-name{font-size:32px; font-style:italic; font-weight:500; color:var(--text); margin-bottom:10px;}
+  .share-type-tagline{font-size:15px; font-weight:600; color:var(--text); margin-bottom:8px;}
+  .share-overview{font-size:19px; line-height:2.05; color:var(--text); text-align:center; margin:44px 0 46px; max-width:520px;}
+  .share-footer{font-size:14px; color:var(--text-dim); letter-spacing:0.04em;}
+</style>
+</head>
+<body>
+
+<div class="badge">テスト版</div>
+
+<div id="app">
+
+  <section id="view-start" class="view active">
+    <div class="eyebrow">CTI — CREATOR TYPE INDICATOR</div>
+    <h1 class="hero-title">あなたの写真は、<br>なぜ良いのか。</h1>
+    <p class="hero-body">あなたが無意識で大切にしている価値観を言葉で紡ぎます。</p>
+
+    <div class="genre-select">
+      <div class="genre-label">職種を選んでください</div>
+      <div class="genre-options">
+        <button class="genre-option occupation-option" data-occupation="photographer" id="occ-opt-photographer">
+          <span class="genre-checkbox occupation-radio"></span><span>フォトグラファー</span>
+        </button>
+        <button class="genre-option occupation-option" data-occupation="videographer" id="occ-opt-videographer">
+          <span class="genre-checkbox occupation-radio"></span><span>ビデオグラファー</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="genre-select" id="genre-select-wrap" style="display:none;">
+      <div class="genre-label">診断するジャンルを選んでください（複数選択可）</div>
+      <div class="genre-options" id="genre-options-container"></div>
+      <div class="genre-hint">両方選ぶと、続けて両方の診断に回答できます。結果はそれぞれ別ページで表示されます。</div>
+    </div>
+
+    <p class="pre-cta-note">正解はありません。直感で答えていってください。</p>
+    <button class="btn-primary" id="start-btn" disabled>診断に進む</button>
+  </section>
+
+  <section id="view-transition" class="view">
+    <div class="eyebrow">CTI — CREATOR TYPE INDICATOR</div>
+    <h1 class="hero-title" id="transition-title"></h1>
+    <p class="hero-body" id="transition-body"></p>
+    <button class="btn-primary" id="transition-continue-btn">次へ進む</button>
+  </section>
+
+  <section id="view-quiz" class="view">
+    <div class="dots" id="dots"></div>
+    <div class="step-label" id="step-label"></div>
+    <p class="question-text" id="question-text"></p>
+    <div class="ab-list">
+      <p class="ab-line"><span class="ab-mark">A</span><span id="option-a-text"></span></p>
+      <p class="ab-line"><span class="ab-mark">B</span><span id="option-b-text"></span></p>
+    </div>
+    <div class="scale-wrap">
+      <div class="scale-row">
+        <span class="scale-endpoint">A</span>
+        <div class="scale-track" id="scale-track"></div>
+        <span class="scale-endpoint">B</span>
+      </div>
+      <div class="scale-caption-row">
+        <span>Aに近い</span><span>どちらとも言えない</span><span>Bに近い</span>
+      </div>
+    </div>
+    <div class="quiz-nav">
+      <button class="back-link" id="back-btn">← 前の質問</button>
+      <button class="back-link" id="top-btn">トップページへ</button>
+    </div>
+  </section>
+
+  <section id="view-loading" class="view">
+    <div class="dev-dot"></div>
+    <div class="dev-text">言葉を紡いでいます…</div>
+    <div class="dev-sub">回答から、あなたらしさを見つけています</div>
+  </section>
+
+  <section id="view-result" class="view">
+    <div class="result-kicker">YOUR RESULT</div>
+    <div class="type-name" id="type-name"></div>
+    <h2 class="type-tagline" id="type-tagline"></h2>
+    <div class="style-switch" id="style-switch">
+      <button class="style-tab" data-style="default">A</button>
+      <button class="style-tab" data-style="mbti">B</button>
+      <button class="style-tab" data-style="fortune">C</button>
+    </div>
+    <p class="overview-text" id="overview-text"></p>
+    <div id="sections-container"></div>
+
+    <button class="btn-ghost cross-genre-btn" id="cross-genre-btn"></button>
+    <button class="btn-ghost back-genre-btn" id="back-genre-btn"></button>
+
+    <div class="icon-btn-row">
+      <button class="icon-btn" id="save-image-btn" title="画像として保存する" aria-label="画像として保存する">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13m0 0l-4.5-4.5M12 16l4.5-4.5"/><path d="M5 19h14"/></svg>
+      </button>
+      <!-- Xシェアは一旦非表示。復活する際はstyle="display:none"を外すだけでOK -->
+      <button class="icon-btn" id="share-x-btn" title="Xでシェアする" aria-label="Xでシェアする" style="display:none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>
+      </button>
+      <button class="icon-btn" id="copy-btn" title="結果をコピーする" aria-label="結果をコピーする">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg>
+      </button>
+    </div>
+    <button class="btn-ghost btn-ghost-small" id="reset-btn">トップページへ</button>
+
+    <div class="debug-toggle-wrap">
+      <button class="debug-toggle" id="debug-toggle">開発者用：数値を表示</button>
+      <div class="debug-panel" id="debug-panel" style="display:none;"></div>
+    </div>
+  </section>
+
+  <section id="view-error" class="view">
+    <div class="error-title">うまく生成できませんでした</div>
+    <p class="error-text" id="error-message">通信エラーが発生しました。もう一度お試しください。</p>
+    <button class="btn-primary" id="retry-btn">もう一度試す</button>
+    <div class="debug-toggle-wrap">
+      <button class="debug-toggle" id="error-detail-toggle">エラーの詳細を表示（開発者へ報告する場合）</button>
+      <div class="debug-panel" id="error-detail-panel" style="display:none;"></div>
+      <button class="btn-ghost btn-ghost-small" id="error-detail-copy" style="display:none;">詳細をコピー</button>
+    </div>
+  </section>
+
+</div>
+
+<div class="share-card" id="share-card">
+  <div class="share-tag">CTI 診断</div>
+  <div class="share-type-name" id="share-type-name"></div>
+  <div class="share-type-tagline" id="share-type-tagline"></div>
+  <p class="share-overview" id="share-overview"></p>
+  <div class="share-footer">CTI — Creator Type Indicator</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+  // ============================================================
+  // 設問データ（結婚式ver. / 前撮りver.）
+  // ============================================================
+
+  const WEDDING_QUESTIONS = [
+  { id:'q1', text:'挙式前、支度をしている時間', aText:'支度中の何気ない仕草や会話など、自然に流れる時間を追いたい', bText:'一番きれいに見える瞬間やタイミングを見極めて、整った一枚を残したい', touches:[{kind:'pair', axisA:'記録志向', axisB:'完成美志向', M:4}] },
+  { id:'q7', text:'挙式前、新郎新婦が少し緊張しているように見えたら', aText:'そのまま見守り、自然な表情が出る瞬間を待つ', bText:'声をかけて、場を和ませる', touches:[{kind:'pair', axisA:'観察力', axisB:'フレンドリー力', M:3}] },
+  { id:'q11', text:'新郎新婦とゲストのどちらも良い表情をしている瞬間が重なったら', aText:'新郎新婦の表情を優先する', bText:'その場全体の関係性が伝わる画を優先する', touches:[{kind:'pair', axisA:'ふたり主体性', axisB:'周囲関係性', M:3}] },
+  { id:'q2', text:'セレクトで最後まで迷う2枚', aText:'多少構図が崩れていても、感情が強く出ている方を選ぶ', bText:'感情は控えめでも、光・構図・背景まで整っている方を選ぶ', touches:[{kind:'pair', axisA:'記録志向', axisB:'完成美志向', M:4}] },
+  { id:'q15', text:'見慣れた会場・よくあるシーンを撮るとき、より探したくなるのは', aText:'その日、その人たちだからこそ生まれている違いを丁寧に拾う', bText:'自分ならではの新しい見え方や切り取り方を探す', touches:[{kind:'pair', axisA:'観察力', axisB:'作家性', M:3}] },
+  { id:'q8', text:'撮影の合間、親族と二人きりになったら', aText:'必要なとき以外は少し距離を置いて見守る', bText:'撮影と関係ない話もして、打ち解ける時間にする', touches:[{kind:'pair', axisA:'観察力', axisB:'フレンドリー力', M:3}] },
+  { id:'q12', text:'新婦の入場シーンで、より意識が向くのは', aText:'新婦自身の表情に意識が向く', bText:'新婦を見ている周りの人たちの表情に意識が向く', touches:[{kind:'pair', axisA:'ふたり主体性', axisB:'周囲関係性', M:3}] },
+  { id:'q3', text:'結びまで残り10分', aText:'家族や友人とのやりとりなど、その日最後に起きる出来事を撮りたい', bText:'新郎新婦の、その日を象徴する一枚を丁寧に仕上げたい', touches:[{kind:'pair', axisA:'記録志向', axisB:'完成美志向', M:4}] },
+  { id:'q16', text:'写真を撮るためにゲストと接するとしたら', aText:'まずその人と仲良くなることを大事にする', bText:'自分ならではの表現につながる関わり方を意識する', touches:[{kind:'pair', axisA:'フレンドリー力', axisB:'作家性', M:3}] },
+  { id:'q9', text:'ゲストの中に、明らかに楽しそうにしている人を見つけたら', aText:'しばらく様子を見て、自然な瞬間を待つ', bText:'近くに行って、話しかけながらタイミングを探す', touches:[{kind:'pair', axisA:'観察力', axisB:'フレンドリー力', M:3}] },
+  { id:'q13', text:'乾杯の瞬間、シャッターを切るなら', aText:'乾杯するふたりの表情にレンズを向ける', bText:'乾杯を見つめるゲストの表情にレンズを向ける', touches:[{kind:'pair', axisA:'ふたり主体性', axisB:'周囲関係性', M:3}] },
+  { id:'q4', text:'10年後、ふたりと一緒に写真を見ています。どちらが言われて嬉しい？', aText:'「あの日のこと、この写真を見るとちゃんと思い出せるね」', bText:'「この写真、何年経ってもやっぱり綺麗だね」', touches:[{kind:'pair', axisA:'記録志向', axisB:'完成美志向', M:4}] },
+  { id:'q17', text:'披露宴の合間に、自分も新郎新婦もちょっとだけ自由な時間ができました', aText:'カメラを置いて、いまのふたりの気持ちに耳を傾ける時間にする', bText:'この時間だからこそ撮れる、自分にしかない一枚を探しに行く', touches:[{kind:'pair', axisA:'ふたり主体性', axisB:'作家性', M:3}] },
+  { id:'q10', text:'新郎新婦を撮っていない時間、どちらの過ごし方が自分に近い', aText:'少し離れて会場全体の様子を見ている', bText:'親族やゲストの輪に入っていく', touches:[{kind:'pair', axisA:'観察力', axisB:'フレンドリー力', M:3}] },
+  { id:'q14', text:'披露宴後半、少し自由な時間ができたとき', aText:'新郎新婦の周りで起きていることに注力する', bText:'新郎新婦から少し離れて、ゲストたちの間で起きている良い瞬間を探す', touches:[{kind:'pair', axisA:'ふたり主体性', axisB:'周囲関係性', M:3}] },
+  { id:'q5', text:'結婚式の一日を撮り終えたとき、「撮れてよかった」と感じるのは', aText:'予定していなかった、何気ない瞬間がたくさん残っていること', bText:'思い描いていた通りの写真がきちんと撮れていること', touches:[{kind:'pair', axisA:'記録志向', axisB:'完成美志向', M:4}] },
+  { id:'q18', text:'会場全体を見渡すとき、より探しているのは', aText:'家族やゲストとの繋がりが伝わる場面', bText:'自分にしか見えていない、独自の切り取り方', touches:[{kind:'pair', axisA:'周囲関係性', axisB:'作家性', M:3}] },
+  { id:'q6', text:'マストカットを一通り撮り終えたあと、次に探すのは', aText:'いろんな人の良い表情を探す', bText:'良い情景や光などを探す', touches:[{kind:'pair', axisA:'記録志向', axisB:'完成美志向', M:4}, {kind:'single', axis:'作家性', M:4, dir:'normal'}] },
+  ];
+
+  const PREWD_QUESTIONS = [
+  { id:'p1', text:'撮影を始めてしばらく経ったふたり。まだ少し緊張しているようです。', aText:'しばらく自由に話してもらい、その中から自然に撮れる瞬間を探す', bText:'積極的にポーズなどを提案し、撮影しやすい空気をつくる', touches:[{kind:'pair', axisA:'自然', axisB:'演出', M:3}] },
+  { id:'p2', text:'海辺で撮影していると、ふたりが予定していなかった方向へ歩き始めました。', aText:'そのままついていき、そこで生まれる時間を撮る', bText:'「あちらが良さそうです」と伝え、場所を変えることを提案する', touches:[{kind:'single', axis:'提案力', M:2, dir:'reversed'}, {kind:'pair', axisA:'自然', axisB:'演出', M:3}] },
+  { id:'p3', text:'ふたりが「ポーズが苦手なんです」と言いました。', aText:'ポーズを決めず、会話や歩くことの中から自然に撮っていく', bText:'いくつか具体的な動きを提案して、ふたりに合うものを探す', touches:[{kind:'pair', axisA:'自然', axisB:'演出', M:3}, {kind:'single', axis:'提案力', M:3, dir:'normal'}] },
+  { id:'p4', text:'思い出の場所で撮影することになりました。', aText:'思い出話などをしながら過ごすふたりの姿をそのまま残したい', bText:'その場所を活かして普段とは違う印象的な写真にしたい', touches:[{kind:'pair', axisA:'記録', axisB:'作品', M:4}, {kind:'single', axis:'体験価値', M:2, dir:'normal'}, {kind:'single', axis:'作家性', M:2, dir:'normal'}] },
+  { id:'p5', text:'10年後、ふたりが前撮りの写真を見返しています。どちらの言葉を聞けたら嬉しいですか？', aText:'「このときのふたりのこと、すごく思い出すね」', bText:'「この写真、今見ても素晴らしいね」', touches:[{kind:'pair', axisA:'記録', axisB:'作品', M:4}] },
+  { id:'p6', text:'とてもいい光が入る場所を見つけました。ふたりは別の場所で楽しんでいます。', aText:'楽しんでいる様子を優先して撮影する', bText:'「ここ、すごくいいですよ」と伝え、その場所で撮ることを提案する', touches:[{kind:'single', axis:'提案力', M:4, dir:'normal'}, {kind:'pair', axisA:'記録', axisB:'作品', M:2}] },
+  { id:'p7', text:'撮影の途中で、ふたりから「次は何をしたらいいですか？」と聞かれました。', aText:'「特に決めなくて大丈夫です。好きに過ごしてください」と答える', bText:'「では、次はこうしてみましょう」と具体的に動きを提案する', touches:[{kind:'pair', axisA:'自然', axisB:'演出', M:4}, {kind:'single', axis:'提案力', M:3, dir:'normal'}] },
+  { id:'p8', text:'ふたりがとても自然に笑っている瞬間がありました。ただ、背景や光はあまり整っていません。', aText:'その瞬間を優先して撮る', bText:'一度条件を整えて、似た空気をもう一度つくれないか考える', touches:[{kind:'pair', axisA:'自然', axisB:'演出', M:4}, {kind:'pair', axisA:'記録', axisB:'作品', M:2}] },
+  { id:'p9', text:'ふたりから「何か自分たちらしいことを入れたい」と相談されました。', aText:'まずふたりの話を聞き、その中から一緒に考える', bText:'こちらからいくつかアイデアを出し、その中から選んでもらう', touches:[{kind:'single', axis:'提案力', M:4, dir:'normal'}, {kind:'single', axis:'体験価値', M:2, dir:'reversed'}] },
+  { id:'p10', text:'打合せの時、撮影地がまだ決まっていない新郎新婦がいます。どちらを提案しますか？', aText:'写真にしたときに、その場所の魅力が活きる場所', bText:'ふたりがその場所で過ごすこと自体が、良い時間になりそうな場所', touches:[{kind:'single', axis:'体験価値', M:3, dir:'normal'}, {kind:'single', axis:'作家性', M:2, dir:'reversed'}] },
+  { id:'p11', text:'撮影以外の時間、例えば支度中や移動中に、新郎新婦と過ごす時間について近いのは？', aText:'その日の撮影や、どんな写真を撮りたいかなどの話をすることが多い', bText:'世間話をしたり、その場の会話を楽しんだりすることが多い', touches:[{kind:'custom', axis:'体験価値', values:[1, 2, 3, 4, 5]}] },
+  { id:'p12', text:'前撮りの写真を一枚だけ残すとしたら、どちらに惹かれますか？', aText:'ふたりが実際に過ごした時間や空気が、そのまま感じられる一枚', bText:'現実には見えなかったような美しさや世界観を感じる一枚', touches:[{kind:'pair', axisA:'記録', axisB:'作品', M:4}] },
+  { id:'p13', text:'納品後、新郎新婦に言われて嬉しい言葉は？', aText:'「撮ってもらった写真は私たちの宝物です」', bText:'「あの日は宝物のような時間になりました」', touches:[{kind:'single', axis:'体験価値', M:3, dir:'normal'}, {kind:'single', axis:'作家性', M:2, dir:'reversed'}] },
+  { id:'p14', text:'撮影後、自分の写真を見返していて「この写真が好きだ」と感じる理由に近いのは？', aText:'そのときのふたりの気持ちや関係性が、写真から感じ取れるから', bText:'自分がその場で感じた魅力や美しさが、一枚の中に表現できているから', touches:[{kind:'pair', axisA:'記録', axisB:'作品', M:4}, {kind:'single', axis:'作家性', M:4, dir:'normal'}] },
+  { id:'p15', text:'「自分が撮った写真だと分かる」と感じるのは、どちらに近いですか？', aText:'写っている人や、そのときの空気が、その人らしく残っている写真', bText:'被写体が変わっても、自分ならではの視点や美意識が感じられる写真', touches:[{kind:'single', axis:'作家性', M:4, dir:'normal'}, {kind:'pair', axisA:'自然', axisB:'演出', M:2}] },
+  ];
+
+  const VIDEO_WEDDING_QUESTIONS = [
+  { id:'v1', text:'お仕度中、2人が会話して盛り上がっている時、少し離れた場所に綺麗な光を見つけたら？', aText:'今起きている会話をそのまま撮る', bText:'場所を変えて撮ることを提案する', touches:[{kind:'linear_pair', axisA:'記録', axisB:'演出', weight:2}] },
+  { id:'v2', text:'新郎新婦だけで撮れる時間が5分できたら？', aText:'2人に会話したり普段通り過ごしてもらい、その中で生まれる表情や動きを撮る', bText:'歩く・立ち止まるなど、いくつか動きを提案しながら撮る', touches:[{kind:'linear_pair', axisA:'記録', axisB:'演出', weight:2}] },
+  { id:'v3', text:'印象的な瞬間が撮れた時、どちらの見せ方を選ぶことが多い？', aText:'その瞬間の実際の速度や間を活かす', bText:'スローモーションなどを使って、その瞬間を強調する', touches:[{kind:'linear_pair', axisA:'記録', axisB:'演出', weight:1}, {kind:'linear_pair', axisA:'実時間', axisB:'時間演出', weight:1}] },
+  { id:'v4', text:'挙式のシーンを編集している時、披露宴で撮れた印象的なカットが合いそうだったら？', aText:'その時間の流れが伝わるように、挙式の素材を中心に構成する', bText:'場面同士のつながりを活かして、披露宴の素材も取り入れて構成する', touches:[{kind:'linear_pair', axisA:'記録', axisB:'演出', weight:1}, {kind:'linear_pair', axisA:'時間のまとまり', axisB:'時間をまたぐ再構成', weight:1}] },
+  { id:'v5', text:'同じ役割として使える2つのカットが残った。どちらを選ぶ？', aText:'その一度にしかない表情や動きがあるカット', bText:'光・構図・カメラワークが狙い通りまとまったカット', touches:[{kind:'linear_pair', axisA:'瞬間', axisB:'技術的完成度', weight:1}] },
+  { id:'v6', text:'限られた尺の中で、どちらを中心に構成する？', aText:'新郎新婦の表情や行動を中心に、2人の一日を描く', bText:'家族や友人とのやり取りを中心に、その日の空気感を描く', touches:[{kind:'linear_pair', axisA:'主役集中', axisB:'視点の広がり', weight:1}] },
+  { id:'v7', text:'メインとなるシーンは、すでに編集として完成している。あと1カットだけ追加するとしたら？', aText:'その出来事の動きやディテールがより伝わるカット', bText:'その出来事を見ていたゲストの表情やリアクション', touches:[{kind:'linear_pair', axisA:'出来事', axisB:'周囲の反応', weight:1}] },
+  { id:'v8', text:'同じ場面を撮るなら、どちらの見せ方に惹かれる？', aText:'その場にいる感覚が伝わる距離や視点で撮る', bText:'構図・レンズ・カメラワークで、撮影者ならではの見え方を作る', touches:[{kind:'linear_pair', axisA:'瞬間・臨場', axisB:'画・表現', weight:1}] },
+  { id:'v9', text:'結婚式一日の素材を編集する時、どちらに近い？', aText:'印象に残った場面それぞれの画力やシーンの魅力を活かして構成する', bText:'一日の中からコンセプトを見つけ、それが伝わるように構成する', touches:[{kind:'linear_pair', axisA:'画・表現', axisB:'コンセプト・構成', weight:1}] },
+  { id:'v10', text:'限られた尺で、どちらをより残したい？', aText:'その日に何が起きたのかが、しっかり記録として残るカット', bText:'出来事の説明は少なくても、その時の感情や空気が残るカット', touches:[{kind:'linear_pair', axisA:'出来事・記録', axisB:'感情・空気', weight:1}] },
+  { id:'v11', text:'親御さんが涙を流しているシーン。どちらの撮り方に近い？', aText:'表情や涙がはっきり伝わる角度から撮る', bText:'表情をすべて見せなくても、仕草や佇まいから涙を想像できるように撮る', touches:[{kind:'linear_pair', axisA:'感情明示', axisB:'感情暗示', weight:1}] },
+  { id:'v12', text:'あるシーンで、最初と最後に使いたいカットがある。その間には動きが少ない時間がある。どう編集する？', aText:'間の空気や余韻も活かして、できるだけ流れを残す', bText:'最初と最後が自然につながるように、間をカットしてテンポを整える', touches:[{kind:'linear_pair', axisA:'余韻', axisB:'テンポ', weight:1}] },
+  { id:'v13', text:'披露宴の歓談中、ゲストを撮るならどちらに惹かれる？', aText:'一人のゲストにふと生まれた表情や仕草など、その瞬間が印象に残るカット', bText:'ゲスト同士の会話や視線など、人と人との関係が伝わるカット', touches:[{kind:'linear_pair', axisA:'瞬間・臨場', axisB:'空気・関係', weight:1}] },
+  { id:'v14', text:'その日の雰囲気を印象づけるカットを1つ入れるなら？', aText:'人同士の距離感ややり取りが伝わるカット', bText:'光・構図・レンズによって、空間の見え方が印象に残るカット', touches:[{kind:'linear_pair', axisA:'空気・関係', axisB:'画・表現', weight:1}] },
+  { id:'v15', text:'編集でどちらか1カットを残すなら？', aText:'その場で実際に生まれた、予定していなかった瞬間が残るカット', bText:'映像全体で伝えたいことにつながるカット', touches:[{kind:'linear_pair', axisA:'瞬間・臨場', axisB:'コンセプト・構成', weight:1}] },
+  { id:'v16', text:'一日の中から3〜4カットを選んで、ひとつのまとまりを作るなら？', aText:'同じ人たちの会話や視線、リアクションをつないで、その人たちの関係が伝わるようにする', bText:'時間や登場人物が違うカットをつないで、共通する意味やコンセプトが伝わるようにする', touches:[{kind:'linear_pair', axisA:'空気・関係', axisB:'コンセプト・構成', weight:1}] },
+  { id:'v17', text:'撮影の合間、親族と二人きりになったら？', aText:'無理に会話せず、必要なときに声をかけられる距離にいる', bText:'撮影とは関係のない話もして、少し仲良くなる', touches:[{kind:'pair', axisA:'観察的距離', axisB:'フレンドリー力', M:3}] },
+  { id:'v18', text:'披露宴中、ゲストのグループの近くで撮影するなら？', aText:'会話の邪魔にならない距離から、そのまま様子を撮る', bText:'自分も少し会話に入りながら、近い距離で撮る', touches:[{kind:'pair', axisA:'観察的距離', axisB:'フレンドリー力', M:3}] },
+  { id:'v19', text:'ゲストの中に、明らかに楽しそうにしている人を見つけたら？', aText:'少し離れて様子を見ながら、自然に盛り上がる瞬間を撮る', bText:'近くに行って話しかけながら、その盛り上がりを撮る', touches:[{kind:'pair', axisA:'観察的距離', axisB:'フレンドリー力', M:3}] },
+  ];
+
+  // ============================================================
+  // ジャンル別設定（軸定義・タイプ定義・タイプ判定ロジック）
+  // ============================================================
+
+  const GENRES = {
+    photo_wedding: {
+      key:'photo_wedding', label:'結婚式当日',
+      questions: WEDDING_QUESTIONS,
+      bipolarAxes: [
+        { bucketA:'記録志向', bucketB:'完成美志向', poleA:'記録志向', poleB:'完成美志向',
+          aDesc:'人・出来事・関係性を、その日の記憶として残すことを重視する',
+          bDesc:'必要な範囲で状況を整え、構図・光・人物などを意図した画として完成させる' },
+      ],
+      valueAxes: [
+        { bucket:'観察力', name:'観察力', desc:'起きていることを見つけ、待ち、拾う姿勢' },
+        { bucket:'フレンドリー力', name:'フレンドリー力', desc:'新郎新婦だけでなく、親族・ゲストとも積極的に仲良くなる姿勢' },
+        { bucket:'ふたり主体性', name:'ふたり主体性', desc:'新郎新婦を結婚式の中心として捉える傾向' },
+        { bucket:'周囲関係性', name:'周囲関係性', desc:'家族・友人・ゲストとの関係まで含めて結婚式を捉える傾向' },
+        { bucket:'作家性', name:'作家性', desc:'自分独自の視点・解釈・美意識を写真に反映したい欲求' },
+      ],
+      types: {
+        '記録志向_観察力':      { name:'博物誌作家', tagline:'気配に気づき、待ち、そのまま書き留める' },
+        '記録志向_フレンドリー力': { name:'書簡作家',   tagline:'人と親しく関わる中で生まれる、飾らない本音を記録する' },
+        '記録志向_ふたり主体性':  { name:'伝記作家',   tagline:'ふたりの物語を、脚色せずに綴る' },
+        '記録志向_周囲関係性':    { name:'群像作家',   tagline:'その場にいた大勢の物語を、織り合わせて書く' },
+        '記録志向_作家性':       { name:'私小説家',   tagline:'現実そのものに、自分だけの視点でまなざしを向ける' },
+        '完成美志向_観察力':      { name:'静物画家',   tagline:'目の前にあるものをよく見て、美しく配置し直す' },
+        '完成美志向_フレンドリー力':{ name:'演出家',    tagline:'人と関わりながら、理想の一瞬を引き出す' },
+        '完成美志向_ふたり主体性': { name:'肖像画家',   tagline:'ふたりを、最も美しい形で描き出す' },
+        '完成美志向_周囲関係性':   { name:'風景画家',   tagline:'結婚式全体を、ひとつの美しい情景として描く' },
+        '完成美志向_作家性':      { name:'巨匠',       tagline:'完成された画に、自分の署名を刻む' },
+      },
+      determineType(totals, axisMax){
+        const polar = (totals['完成美志向']||0) >= (totals['記録志向']||0) ? '完成美志向' : '記録志向';
+        const priority = ['ふたり主体性','周囲関係性','フレンドリー力','観察力','作家性'];
+        let best=null, bestPct=-1;
+        priority.forEach(ax=>{
+          const pct = (totals[ax]||0)/axisMax[ax];
+          if(pct > bestPct+1e-9){ bestPct=pct; best=ax; }
+        });
+        return this.types[polar+'_'+best];
+      }
+    },
+
+    photo_prewd: {
+      key:'photo_prewd', label:'前撮り',
+      questions: PREWD_QUESTIONS,
+      bipolarAxes: [
+        { bucketA:'自然', bucketB:'演出', poleA:'自然', poleB:'演出',
+          aDesc:'目の前で起きていることを活かす',
+          bDesc:'撮影者が状況をつくっていく' },
+        { bucketA:'記録', bucketB:'作品', poleA:'記録', poleB:'作品',
+          aDesc:'そのふたり・その時間に実際にあったものを残すことを重視する',
+          bDesc:'写真としての美しさや表現を追求する' },
+      ],
+      valueAxes: [
+        { bucket:'提案力', name:'提案力', desc:'撮影者からアイデアや選択肢を提示し、撮影を一緒につくっていく姿勢' },
+        { bucket:'体験価値', name:'体験価値', desc:'写真という成果物だけでなく、前撮りという時間そのものに価値を感じる姿勢' },
+        { bucket:'作家性', name:'作家性', desc:'自分だから撮れる写真を求め、自分自身の視点や美意識を写真に込めたい欲求' },
+      ],
+      types: {
+        '自然_記録_提案力':   { name:'ドキュメンタリー監督', tagline:'会話の中からきっかけを引き出しながら、ありのままの姿を記録する' },
+        '自然_記録_体験価値': { name:'旅の同行者',   tagline:'撮ることより、その時間をふたりと共に過ごすことを大切にする' },
+        '自然_記録_作家性':   { name:'私小説家',     tagline:'現実そのものに、自分だけの視点でまなざしを向ける' },
+        '自然_作品_提案力':   { name:'素描家',       tagline:'いくつかの構図やアイデアを軽やかに示し、自然な美しさを引き出す' },
+        '自然_作品_体験価値': { name:'印象派画家',   tagline:'その場の空気や光を、ふたりと一緒に味わいながら一枚に映す' },
+        '自然_作品_作家性':   { name:'光の詩人',     tagline:'誰も演出していない光の中に、自分だけの詩情を見出す' },
+        '演出_記録_提案力':   { name:'構成作家',     tagline:'場面や問いかけを組み立てながら、その先で生まれる本物の反応を大切にする' },
+        '演出_記録_体験価値': { name:'旅の演出家',   tagline:'ふたりが心から楽しめる時間をつくり、そこで生まれる表情を残す' },
+        '演出_記録_作家性':   { name:'劇作家',       tagline:'つくられた場面の中に、本物の感情の物語を見出す' },
+        '演出_作品_提案力':   { name:'演出家',       tagline:'アイデアを提案しながら、理想の一瞬を引き出す' },
+        '演出_作品_体験価値': { name:'興行師',       tagline:'忘れられない体験そのものを演出し、そこから生まれる一枚にする' },
+        '演出_作品_作家性':   { name:'巨匠',         tagline:'完成された画に、自分だけの署名を刻む' },
+      },
+      determineType(totals, axisMax){
+        const pole1 = (totals['自然']||0) >= (totals['演出']||0) ? '自然' : '演出';
+        const pole2 = (totals['記録']||0) >= (totals['作品']||0) ? '記録' : '作品';
+        const priority = ['体験価値','提案力','作家性'];
+        let best=null, bestPct=-1;
+        priority.forEach(ax=>{
+          const pct = (totals[ax]||0)/axisMax[ax];
+          if(pct > bestPct+1e-9){ bestPct=pct; best=ax; }
+        });
+        return this.types[pole1+'_'+pole2+'_'+best];
+      }
+    },
+
+    video_wedding: {
+      key:'video_wedding', label:'結婚式当日',
+      questions: VIDEO_WEDDING_QUESTIONS,
+      bipolarAxes: [
+        { bucketA:'記録', bucketB:'演出', poleA:'記録', poleB:'演出',
+          aDesc:'目の前で起きていることをそのまま活かして撮る',
+          bDesc:'動きやカットのつながりを積極的に作りながら撮る・編集する' },
+        { bucketA:'観察的距離', bucketB:'フレンドリー力', poleA:'観察的距離', poleB:'フレンドリー力',
+          aDesc:'新郎新婦以外の親族・ゲストとは、少し距離を置いて見守る',
+          bDesc:'新郎新婦以外の親族・ゲストとも、積極的に会話して打ち解ける' },
+      ],
+      valueAxes: [
+        { bucket:'瞬間・臨場', name:'瞬間・臨場', desc:'その場でしか起きない一瞬や、その場にいる感覚を大切にする' },
+        { bucket:'空気・関係', name:'空気・関係', desc:'人と人との距離感や関係性、その場の空気を大切にする' },
+        { bucket:'画・表現', name:'画・表現', desc:'構図・光・レンズ・カメラワークによる独自の見え方を大切にする' },
+        { bucket:'コンセプト・構成', name:'コンセプト・構成', desc:'一日の中から意味やテーマを見つけ、組み合わせで伝える姿勢' },
+      ],
+      types: {
+        '記録寄り_瞬間・臨場':      { name:'ルポ作家',   tagline:'目の前で起きる一瞬と、その場の時間を追う' },
+        '記録寄り_空気・関係':      { name:'群像作家',   tagline:'ふたりだけでなく、その場にいる人たちの関係を重ねて描く' },
+        '記録寄り_画・表現':        { name:'映像詩人',   tagline:'現実に介入しすぎず、自分の視点で印象的に切り取る' },
+        '記録寄り_コンセプト・構成': { name:'ドキュメンタリー作家', tagline:'実際に起きたことの中から、その日ならではの意味を見つけて編む' },
+        'ミックス_瞬間・臨場':      { name:'即興演出家', tagline:'必要な働きかけをしながら、そこで生まれた予想外の瞬間を活かす' },
+        'ミックス_空気・関係':      { name:'劇作家',     tagline:'人と人の関係や場の空気を見ながら、必要に応じて場にも働きかける' },
+        'ミックス_画・表現':        { name:'映画作家',   tagline:'自然な出来事と映像としての美しさをバランスよく両立する' },
+        'ミックス_コンセプト・構成': { name:'構成作家',   tagline:'現実を素材にしながら、組み合わせによって一日の意味を形にする' },
+        '演出寄り_瞬間・臨場':      { name:'演出家',     tagline:'場を作りながら、そこで生まれる一瞬やリアクションを引き出す' },
+        '演出寄り_空気・関係':      { name:'舞台演出家', tagline:'人の動きや距離、場全体に働きかけながらひとつの情景を作る' },
+        '演出寄り_画・表現':        { name:'映像作家',   tagline:'光・構図・レンズ・カメラワークを積極的に使い、独自の見え方を作る' },
+        '演出寄り_コンセプト・構成': { name:'映画監督',   tagline:'撮影から編集まで、伝えたいテーマや世界観を軸に全体を設計する' },
+      },
+      // サブタイプの直接対決設問（総当たり6問）。同点解消に使用。
+      subtypeMatchups: {
+        v8:  ['瞬間・臨場','画・表現'],
+        v9:  ['画・表現','コンセプト・構成'],
+        v13: ['瞬間・臨場','空気・関係'],
+        v14: ['空気・関係','画・表現'],
+        v15: ['瞬間・臨場','コンセプト・構成'],
+        v16: ['空気・関係','コンセプト・構成'],
+      },
+      determineType(totals, axisMax, answers){
+        const directionPts = totals['演出']||0;
+        let productionClass;
+        if (directionPts <= 9) productionClass = '記録寄り';
+        else if (directionPts <= 14) productionClass = 'ミックス';
+        else productionClass = '演出寄り';
+
+        const SUBTYPES = ['瞬間・臨場','空気・関係','画・表現','コンセプト・構成'];
+        const subTotals = {};
+        SUBTYPES.forEach(s => subTotals[s] = totals[s]||0);
+        const maxVal = Math.max.apply(null, SUBTYPES.map(s=>subTotals[s]));
+        let winners = SUBTYPES.filter(s => subTotals[s]===maxVal);
+
+        if (winners.length === 2){
+          const [w1,w2] = winners;
+          const matchupEntry = Object.entries(this.subtypeMatchups).find(([qid,pair]) =>
+            (pair[0]===w1 && pair[1]===w2) || (pair[0]===w2 && pair[1]===w1)
+          );
+          if (matchupEntry){
+            const [qid, pair] = matchupEntry;
+            const t = (answers && answers[qid]!==undefined) ? answers[qid] : 0.5;
+            const level = Math.round(t*4)+1;
+            if (level <= 2) winners = [pair[0]];
+            else if (level >= 4) winners = [pair[1]];
+            // level===3は未解決のまま(winners.length===2を維持)
+          }
+        }
+
+        let primarySubtype;
+        if (winners.length === 1){
+          primarySubtype = winners[0];
+        } else {
+          // 3者以上同点、または2者同点が引き分け回答で未解決 → 設問登場順を最終フォールバックとする
+          primarySubtype = SUBTYPES.find(s => winners.includes(s));
+        }
+
+        return this.types[productionClass+'_'+primarySubtype];
+      }
+    },
+  };
+
+  // ============================================================
+  // 汎用配点エンジン（結婚式ver./前撮りver.共通）
+  // ============================================================
+
+  function polarTable(M){
+    const ratioA=[1,0.75,0.25,0.25,0], ratioB=[0,0.25,0.25,0.75,1];
+    return [ratioA.map(r=>Math.round(M*r)), ratioB.map(r=>Math.round(M*r))];
+  }
+  function singleTable(M, dir){
+    const T = [0,1,2,3,4].map(l => Math.max(M-(4-l), 0));
+    return dir==='reversed' ? T.slice().reverse() : T;
+  }
+  // linear_pair: 圧縮なしの純粋な線形配点（A=weight*(5-level), B=weight*(level-1)）。動画版で使用。
+  function linearPairTable(weight){
+    const A = [1,2,3,4,5].map(level => weight*(5-level));
+    const B = [1,2,3,4,5].map(level => weight*(level-1));
+    return [A, B];
+  }
+  function computeAxisMax(questions){
+    const max = {};
+    questions.forEach(q=>{
+      q.touches.forEach(t=>{
+        if(t.kind==='pair' || t.kind==='linear_pair'){ max[t.axisA]=(max[t.axisA]||0)+ (t.kind==='pair'?t.M:t.weight*4); max[t.axisB]=(max[t.axisB]||0)+ (t.kind==='pair'?t.M:t.weight*4); }
+        else if(t.kind==='single'){ max[t.axis]=(max[t.axis]||0)+t.M; }
+        else if(t.kind==='custom'){ max[t.axis]=(max[t.axis]||0)+Math.max.apply(null,t.values); }
+      });
+    });
+    return max;
+  }
+  function computeBipolarDiffRange(questions, axis){
+    let range=0;
+    questions.forEach(q=>{
+      q.touches.forEach(t=>{
+        if(t.kind==='pair' && t.axisA===axis.bucketA && t.axisB===axis.bucketB) range+=t.M;
+        if(t.kind==='linear_pair' && t.axisA===axis.bucketA && t.axisB===axis.bucketB) range+=t.weight*4;
+      });
+    });
+    return range;
+  }
+  function bucketTotals(questions, answers){
+    const totals = {};
+    questions.forEach(q=>{
+      const t = (answers[q.id]!==undefined) ? answers[q.id] : 0.5;
+      const level = Math.round(t*4)+1;
+      q.touches.forEach(touch=>{
+        if(touch.kind==='pair'){
+          const tab = polarTable(touch.M);
+          totals[touch.axisA] = (totals[touch.axisA]||0) + tab[0][level-1];
+          totals[touch.axisB] = (totals[touch.axisB]||0) + tab[1][level-1];
+        } else if(touch.kind==='linear_pair'){
+          const tab = linearPairTable(touch.weight);
+          totals[touch.axisA] = (totals[touch.axisA]||0) + tab[0][level-1];
+          totals[touch.axisB] = (totals[touch.axisB]||0) + tab[1][level-1];
+        } else if(touch.kind==='single'){
+          const T = singleTable(touch.M, touch.dir);
+          totals[touch.axis] = (totals[touch.axis]||0) + T[level-1];
+        } else if(touch.kind==='custom'){
+          totals[touch.axis] = (totals[touch.axis]||0) + touch.values[level-1];
+        }
+      });
+    });
+    return totals;
+  }
+
+  // ============================================================
+  // 状態
+  // ============================================================
+  // occupation: 選択中の職種('photographer' | 'videographer' | null)
+  // selectedGenres: チェックが入っているジャンル(職種スコープ内のキー配列)
+  // genreQueue: 実際に回答する順序
+  // genreIndex: genreQueue内の現在位置
+  // resultsByGenre / profileByGenre: ジャンルごとの結果・AI生成文
+  // currentResultGenre: 結果画面で今表示しているジャンル
+  let state = {
+    occupation: null,
+    selectedGenres: [], genreQueue: [], genreIndex: 0,
+    current: 0, answers: {},
+    resultsByGenre: {}, profileByGenre: {}, currentResultGenre: null,
+    currentStyle: 'default',
+  };
+
+  const el = id => document.getElementById(id);
+  const views = ['start','transition','quiz','loading','result','error'];
+  function showScreen(name){
+    views.forEach(v => el('view-'+v).classList.toggle('active', v===name));
+  }
+
+  // 職種ごとに選べるジャンル。available:false は選択肢自体は見せるが選べない(準備中)。
+  const OCCUPATION_GENRES = {
+    photographer: [
+      { key:'photo_wedding', label:'結婚式当日', available:true },
+      { key:'photo_prewd',   label:'前撮り',     available:true },
+    ],
+    videographer: [
+      { key:'video_wedding', label:'結婚式当日', available:true },
+      { key:'video_prewd',   label:'前撮り',     available:false },
+    ],
+  };
+
+  function freshState(queue, occupation){
+    return {
+      occupation: occupation || null,
+      selectedGenres: queue.slice(), genreQueue: queue.slice(), genreIndex: 0,
+      current: 0, answers: {},
+      resultsByGenre: {}, profileByGenre: {}, currentResultGenre: null,
+      currentStyle: 'default',
+    };
+  }
+  function resetToTop(){
+    state = {
+      occupation: null,
+      selectedGenres: [], genreQueue: [], genreIndex: 0,
+      current: 0, answers: {},
+      resultsByGenre: {}, profileByGenre: {}, currentResultGenre: null,
+      currentStyle: 'default',
+    };
+    document.querySelectorAll('.occupation-option').forEach(elm=>elm.classList.remove('selected'));
+    el('genre-select-wrap').style.display = 'none';
+    el('genre-options-container').innerHTML = '';
+    el('start-btn').disabled = true;
+    showScreen('start');
+    window.scrollTo(0,0);
+  }
+
+  // ============================================================
+  // 職種選択（単一選択）→ ジャンル選択（複数選択可、職種に応じて出し分け）
+  // ============================================================
+  function renderGenreOptions(){
+    const container = el('genre-options-container');
+    container.innerHTML = '';
+    const list = OCCUPATION_GENRES[state.occupation] || [];
+    list.forEach(g => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'genre-option' + (g.available ? '' : ' disabled');
+      btn.dataset.genre = g.key;
+      const labelText = g.available ? g.label : `${g.label}（近日公開）`;
+      btn.innerHTML = `<span class="genre-checkbox"></span><span>${labelText}</span>`;
+      if (g.available) {
+        btn.addEventListener('click', () => toggleGenre(g.key));
+      }
+      container.appendChild(btn);
+    });
+  }
+
+  function selectOccupation(occ){
+    state.occupation = occ;
+    state.selectedGenres = [];
+    document.querySelectorAll('.occupation-option').forEach(elm=>{
+      elm.classList.toggle('selected', elm.dataset.occupation === occ);
+    });
+    el('genre-select-wrap').style.display = '';
+    renderGenreOptions();
+    el('start-btn').disabled = true;
+  }
+  el('occ-opt-photographer').addEventListener('click', () => selectOccupation('photographer'));
+  el('occ-opt-videographer').addEventListener('click', () => selectOccupation('videographer'));
+
+  function toggleGenre(g){
+    const idx = state.selectedGenres.indexOf(g);
+    if(idx >= 0) state.selectedGenres.splice(idx,1);
+    else state.selectedGenres.push(g);
+    document.querySelectorAll('#genre-options-container .genre-option').forEach(elm=>{
+      elm.classList.toggle('selected', state.selectedGenres.includes(elm.dataset.genre));
+    });
+    el('start-btn').disabled = state.selectedGenres.length === 0;
+  }
+
+  el('start-btn').addEventListener('click', () => {
+    if(state.selectedGenres.length === 0) return;
+    const order = (OCCUPATION_GENRES[state.occupation]||[]).filter(g=>g.available).map(g=>g.key);
+    const queue = order.filter(g => state.selectedGenres.includes(g));
+    state = freshState(queue, state.occupation);
+    showScreen('quiz');
+    renderQuiz();
+  });
+
+  el('transition-continue-btn').addEventListener('click', () => {
+    state.genreIndex++;
+    state.current = 0;
+    showScreen('quiz');
+    renderQuiz();
+  });
+
+  // ============================================================
+  // 設問画面
+  // ============================================================
+  const OPTIONS = [
+    { value: 0.0,  label:'A' },
+    { value: 0.25, label:'どちらかと言えばA' },
+    { value: 0.5,  label:'どちらとも言えない' },
+    { value: 0.75, label:'どちらかと言えばB' },
+    { value: 1.0,  label:'B' },
+  ];
+
+  function renderQuiz(){
+    const genreKey = state.genreQueue[state.genreIndex];
+    const genre = GENRES[genreKey];
+    const q = genre.questions[state.current];
+    const total = genre.questions.length;
+
+    const dotsEl = el('dots');
+    dotsEl.innerHTML = '';
+    for(let i=0;i<total;i++){
+      const d = document.createElement('div');
+      d.className = 'dot' + (i < state.current ? ' done' : '') + (i === state.current ? ' current' : '');
+      dotsEl.appendChild(d);
+    }
+    el('step-label').textContent = `${state.current+1} / ${total}`;
+    el('question-text').textContent = q.text;
+    el('option-a-text').textContent = q.aText;
+    el('option-b-text').textContent = q.bText;
+
+    const trackEl = el('scale-track');
+    trackEl.innerHTML = '';
+    OPTIONS.forEach((opt, i) => {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.className = 'scale-dot' + (state.answers[q.id] === opt.value ? ' selected' : '');
+      dot.setAttribute('aria-label', opt.label);
+      dot.title = opt.label;
+      dot.addEventListener('click', () => selectAnswer(q.id, opt.value));
+      trackEl.appendChild(dot);
+      if (i < OPTIONS.length - 1) {
+        const line = document.createElement('div');
+        line.className = 'scale-line';
+        trackEl.appendChild(line);
+      }
+    });
+
+    el('back-btn').disabled = state.current === 0;
+  }
+
+  function selectAnswer(qid, value){
+    state.answers[qid] = value;
+    renderQuiz();
+    setTimeout(() => {
+      const genreKey = state.genreQueue[state.genreIndex];
+      const genre = GENRES[genreKey];
+      if (state.current < genre.questions.length - 1) {
+        state.current++;
+        renderQuiz();
+      } else if (state.genreIndex < state.genreQueue.length - 1) {
+        // このジャンルの設問が終了、次のジャンルへ遷移ページを挟む
+        const nextGenre = GENRES[state.genreQueue[state.genreIndex + 1]];
+        el('transition-title').textContent = `次の設問から${nextGenre.label}に関する設問です`;
+        el('transition-body').textContent = `ここまでの回答はそのまま保持されます。続けて${nextGenre.questions.length}問、お答えください。`;
+        showScreen('transition');
+        window.scrollTo(0,0);
+      } else {
+        finishAll();
+      }
+    }, 320);
+  }
+
+  el('back-btn').addEventListener('click', () => {
+    if (state.current > 0) {
+      state.current--;
+      renderQuiz();
+    }
+  });
+
+  el('top-btn').addEventListener('click', () => {
+    resetToTop();
+  });
+
+  // ============================================================
+  // 採点・タイプ判定
+  // ============================================================
+  function computeResultsFor(genreKey){
+    const genre = GENRES[genreKey];
+    const axisMax = computeAxisMax(genre.questions);
+    const totals = bucketTotals(genre.questions, state.answers);
+
+    const bipolar = genre.bipolarAxes.map(axis => {
+      const diff = (totals[axis.bucketB]||0) - (totals[axis.bucketA]||0);
+      const range = computeBipolarDiffRange(genre.questions, axis);
+      const percent = range > 0 ? Math.round(((diff + range) / (2*range)) * 100) : 50;
+
+      let label;
+      if (percent >= 65) label = `${axis.poleB}が自然と滲み出るタイプ`;
+      else if (percent >= 55) label = `${axis.poleB}を大事にする面がある`;
+      else if (percent >= 46) label = `${axis.poleA}と${axis.poleB}、どちらも大切にするバランス型`;
+      else if (percent >= 36) label = `${axis.poleA}を大事にする面がある`;
+      else label = `${axis.poleA}が自然と滲み出るタイプ`;
+
+      return { ...axis, percent, label, totalA: totals[axis.bucketA]||0, totalB: totals[axis.bucketB]||0 };
+    });
+
+    const values = genre.valueAxes.map(axis => {
+      const actual = totals[axis.bucket] || 0;
+      const max = axisMax[axis.bucket] || 0;
+      const percent = max > 0 ? Math.round((actual/max) * 100) : 50;
+      return { ...axis, percent };
+    });
+
+    let notable = values.filter(v => v.percent >= 55);
+    if (notable.length === 0) {
+      notable = [ [...values].sort((a,b)=>b.percent-a.percent)[0] ];
+    }
+
+    const type = genre.determineType(totals, axisMax, state.answers);
+
+    return { bipolar, values, notable, type, totals, axisMax };
+  }
+
+  function buildDebugHTML(results){
+    const bipolarLines = results.bipolar
+      .map(a => `${a.poleA}(${a.totalA}) ⇔ ${a.poleB}(${a.totalB})：${a.percent}%（${a.label}）`).join('<br>');
+    const valueLines = results.values
+      .map(v => `${v.name}：${v.percent}%${results.notable.includes(v) ? '　★際立つ' : ''}`).join('<br>');
+    return `
+      <dl>
+        <dt>タイプ判定</dt>
+        <dd>${results.type.name}（${results.type.tagline}）</dd>
+        <dt>対極軸</dt>
+        <dd>${bipolarLines}</dd>
+        <dt>独立軸（それぞれ自分自身の最大値に対する割合）</dt>
+        <dd>${valueLines}</dd>
+      </dl>
+    `;
+  }
+
+  // ============================================================
+  // AI生成
+  // ============================================================
+  function buildDecisiveEvidence(genreKey, answers, results){
+    const genre = GENRES[genreKey];
+    const decisive = genre.questions.filter(q => answers[q.id] === 0.0 || answers[q.id] === 1.0);
+    if (decisive.length === 0) return [];
+
+    const highlightAxes = new Set(results.notable.map(v => v.bucket));
+    results.bipolar.forEach(b => {
+      highlightAxes.add(b.percent >= 50 ? b.bucketB : b.bucketA);
+    });
+
+    const scored = decisive.map(q => {
+      const chosenIsA = answers[q.id] === 0.0;
+      const chosenText = chosenIsA ? q.aText : q.bText;
+      const axesExpressed = [];
+      q.touches.forEach(t => {
+        if(t.kind==='pair' || t.kind==='linear_pair'){
+          axesExpressed.push(chosenIsA ? t.axisA : t.axisB);
+        } else if(t.kind==='single'){
+          const rewarded = t.dir==='reversed' ? chosenIsA : !chosenIsA;
+          if(rewarded) axesExpressed.push(t.axis);
+        } else if(t.kind==='custom'){
+          axesExpressed.push(t.axis);
+        }
+      });
+      const relevant = axesExpressed.some(ax => highlightAxes.has(ax));
+      return { q, chosenText, axisLabel: axesExpressed[0]||'', relevant };
+    });
+
+    const prioritized = [...scored.filter(s => s.relevant), ...scored.filter(s => !s.relevant)];
+    return prioritized.slice(0, 2).map(s => `・「${s.q.text}」という場面で、迷わず「${s.chosenText}」を選んでいた（${s.axisLabel}が表れた回答）`);
+  }
+
+  // MBTI風・占い風スタイル用：決め手になった「場面」と「表れた軸」だけを渡し、選択肢の文言そのものは渡さない
+  // （AIが直接引用できないようにするため、意図的に情報を絞っている）
+  function buildSceneReferences(genreKey, answers, results){
+    const genre = GENRES[genreKey];
+    const decisive = genre.questions.filter(q => answers[q.id] === 0.0 || answers[q.id] === 1.0);
+    if (decisive.length === 0) return [];
+
+    const highlightAxes = new Set(results.notable.map(v => v.bucket));
+    results.bipolar.forEach(b => {
+      highlightAxes.add(b.percent >= 50 ? b.bucketB : b.bucketA);
+    });
+
+    const scored = decisive.map(q => {
+      const chosenIsA = answers[q.id] === 0.0;
+      const axesExpressed = [];
+      q.touches.forEach(t => {
+        if(t.kind==='pair' || t.kind==='linear_pair'){
+          axesExpressed.push(chosenIsA ? t.axisA : t.axisB);
+        } else if(t.kind==='single'){
+          const rewarded = t.dir==='reversed' ? chosenIsA : !chosenIsA;
+          if(rewarded) axesExpressed.push(t.axis);
+        } else if(t.kind==='custom'){
+          axesExpressed.push(t.axis);
+        }
+      });
+      const relevant = axesExpressed.some(ax => highlightAxes.has(ax));
+      return { q, axisLabel: axesExpressed[0]||'', relevant };
+    });
+
+    const prioritized = [...scored.filter(s => s.relevant), ...scored.filter(s => !s.relevant)];
+    return prioritized.slice(0, 2).map(s => `・「${s.q.text}」という場面で、はっきりと一方に傾いた判断をしていた（${s.axisLabel}が表れている）`);
+  }
+
+  const JSON_SCHEMA_BLOCK = `{
+  "overview": "レーダーチャート全体を受けての総評（100〜160字程度）。渡された情報全体を踏まえ、この人の核となる資質を簡潔にまとめて伝える、独立して読んでも意味が通る文章にする。この後に続くsectionsの内容を先取りして詳しく説明するのではなく、全体像を一言で見渡すような役割にする。",
+  "sections": [
+    { "lead": "その段落の内容を一言で表す、短く印象的な一文（15〜30字）。見出しのように使う。体言止めや断定形など、印象に残る形にする。", "text": "本文（180〜260字程度）" },
+    { "lead": "同様に短く印象的な一文（15〜30字）。1つ目のleadとは違う角度・違うトーンにする。", "text": "本文（180〜260字程度）" }
+  ],
+  "insight": {
+    "lead": "この気づき全体を一言で表す、短く印象的な一文（15〜30字）。見出しのように使う。",
+    "text": "気づきの本文（80〜120字）"
+  }
+}`;
+
+  const STYLE_SYSTEM_PROMPTS = {
+
+    // ① そのまま：決め手になった回答を直接引用しながら、根拠の伝わる誠実な文体
+    default: () => `あなたは結婚式のフォトグラファー・ビデオグラファー専門の価値観診断ツールの、診断文ライターです。
+
+出力は次のキーを持つJSONのみを返してください。前後に説明文やコードブロックの記号（\`\`\`json など）は一切つけないでください。
+
+${JSON_SCHEMA_BLOCK}
+
+人称・言葉選びのルール（重要）:
+- 必ず「あなた」を主語にするか、主語を省略した二人称視点で書く。「この人」「その人」「〜な人」のような三人称は絶対に使わない
+- 「あの人」のような距離を感じる言い方は避ける。「大切な人」「家族や友人」など、温かみを感じる具体的な言葉を選ぶ
+- 丁寧で、温かみのある文体にする。硬すぎる断定や、事務的な言い回しは避ける
+
+内容のルール:
+- 数字・パーセンテージは一切使わない
+- 「高い/低い」「強い/弱い」「優れている/劣っている」など優劣を感じさせる表現は一切使わない
+- 褒めベースで書く。渡された『際立って表れている資質』以外には一切言及しない
+- 『際立って表れている資質』が複数ある場合、それぞれを独立して説明するのではなく、その組み合わせが生む一つの資質として統合して描く
+- 『対極的な価値観』の傾向も、機械的に説明するのではなく、sections全体の中に自然に溶け込ませる
+- sectionsのいずれか1箇所に、「もしかしたら◯◯は少し苦手かもしれない。けれど、それは△△という強さの裏返しでもある」というような、謙虚さと肯定を組み合わせた一文を入れる。ただし◯◯には、渡された『対極的な価値観』のいずれか1つを選び、あなたの傾向とは反対側の性質だけを使うこと。渡されていない価値観や、推測した弱みを書いてはいけない
+- 抽象的な誉め言葉（例：「素晴らしいセンスをお持ちです」）は避け、具体的な描写にする
+- sections本文のうち1〜2箇所で、渡された『実際に迷わず選んでいた場面』を具体的に引用しながら書く。「〇〇という場面で、迷わず『△△』を選んでいたことからも伝わってきます」のように、実際の回答ひとつひとつを読み解いた結果であることが伝わる書き方にする。場面が渡されていない場合は無理に引用しない
+- 通り一遍の性格診断のような書き方を避ける。読んだ人が「こんな細かいところまで見ているのか」と驚くような、具体的で踏み込んだ観察を、sectionsかinsightのどこかに必ず1つ入れる。抽象的な資質の説明だけで終わらせない`,
+
+    // ② MBTI風：場面は参照するが文言は引用せず、断定的な「タイプ解説」口調
+    mbti: () => `あなたは結婚式のフォトグラファー・ビデオグラファー専門の価値観診断ツールの、診断文ライターです。MBTIなどの性格タイプ診断でよく見られる「タイプ解説」の文体で書いてください。
+
+出力は次のキーを持つJSONのみを返してください。前後に説明文やコードブロックの記号（\`\`\`json など）は一切つけないでください。
+
+${JSON_SCHEMA_BLOCK}
+
+人称・言葉選びのルール（重要）:
+- 必ず「あなた」を主語にするか、主語を省略した二人称視点で書く。三人称は使わない
+- 「あなたのようなタイプは」「このタイプの人たちは」のような、個人と類型を行き来する言い方を使ってよい
+
+文体のルール（MBTI風・重要）:
+- 「〜です」「〜する人たちです」という断定調で言い切る。「〜かもしれません」を多用しない
+- 渡された『実際に判断が分かれた場面』は、場面の状況と、そこで表れた資質の名前までは参照してよいが、選択肢の文言そのものを引用してはいけない。「〇〇という場面でも、同じような判断をする傾向があります」のように、場面を抽象化して語ること
+- 必要に応じて、推測や一般化を交えてよい（例：「このタイプの人は、初対面の相手に対しても同じような距離の取り方をすることが多いです」）。ただし『際立って表れている資質』と矛盾する推測はしないこと
+- 強みの記述を中心にしつつ、sectionsのどこか1箇所で、このタイプが少し苦手にしがちなことや、注意すると良い点にも触れる（MBTI解説の「弱み」セクションのような役割）。ただし渡された『対極的な価値観』のうち、あなたの傾向とは反対側の性質だけを使うこと
+
+内容のルール:
+- 数字・パーセンテージは一切使わない
+- 「優れている/劣っている」など優劣を感じさせる表現は避ける
+- 渡された『際立って表れている資質』以外には言及しない。複数ある場合は、組み合わせが生む一つの人物像として統合して描く
+- 『対極的な価値観』の傾向も、sections全体の中に自然に溶け込ませる
+- 抽象的な誉め言葉だけで終わらせず、具体的な行動や場面のイメージが浮かぶ描写にする`,
+
+    // ③ 占い風：対句・断定・対比・資質化・偶然の否定・余韻、という型で「言い当てた感」を作る
+    fortune: () => `あなたは結婚式のフォトグラファー・ビデオグラファー専門の価値観診断ツールの、診断文ライターです。占いや性格診断で使われる、断定的で「言い当てられた」と感じさせる文体で書いてください。
+
+出力は次のキーを持つJSONのみを返してください。前後に説明文やコードブロックの記号（\`\`\`json など）は一切つけないでください。
+
+${JSON_SCHEMA_BLOCK}
+
+人称・言葉選びのルール（重要）:
+- 必ず「あなた」を主語にするか、主語を省略した二人称視点で書く。三人称は使わない
+
+文体のルール（占い風・重要）。sectionsの少なくとも1つは、次の型に沿って書くこと:
+1. 冒頭を対句で始める（例：「〇〇せず、〇〇する」のように、2つの短い句を対比させて選択の本質を一撃で言い切る）
+2. 「この一問だけで、あなたの〇〇は決まりました」のように、断定的に言い切る一文を入れる
+3. 「多くの〇〇が〜する中、あなたは違います」のように、大勢との対比であなたの特別さを描く
+4. 「それは技術ではなく、〇〇です」のように、後天的なスキルではなく生まれ持った資質だと位置づける
+5. 「この選択は偶然ではありません」のように、必然性を強調する一文を入れる
+6. 「〜が、あなたを〇〇へと導いているのです」のように、静かな余韻を残して締める
+- 渡された『実際に判断が分かれた場面』は、場面の状況と、そこで表れた資質の名前までは参照してよいが、選択肢の文言そのものを引用してはいけない。「〇〇という場面での判断からも」のように、場面を抽象化して語ること
+- 断定・推測を積極的に使ってよい。ただし『際立って表れている資質』と矛盾する内容にはしないこと
+
+内容のルール:
+- 数字・パーセンテージは一切使わない
+- 「優れている/劣っている」など優劣を感じさせる表現は避ける
+- 渡された『際立って表れている資質』以外には言及しない。複数ある場合は、組み合わせが生む一つの人物像として統合して描く
+- sectionsのいずれか1箇所に、「もしかしたら◯◯は少し苦手かもしれない。けれど、それは△△という強さの裏返しでもある」という一文を入れる。◯◯には、渡された『対極的な価値観』のうち、あなたの傾向とは反対側の性質だけを使うこと`,
+  };
+
+  async function generateProfile(genreKey, results, answers, style){
+    style = style || 'default';
+    const bipolarSummary = results.bipolar.map(a =>
+      `【${a.poleA} ⇔ ${a.poleB}】\n・傾向: ${a.label}\n・${a.poleA}側の意味: ${a.aDesc}\n・${a.poleB}側の意味: ${a.bDesc}`
+    ).join('\n\n');
+
+    const notableSummary = results.notable.map(v => `・${v.name}: ${v.desc}`).join('\n');
+
+    let evidenceHeader, evidenceSummary;
+    if (style === 'default') {
+      const evidenceLines = buildDecisiveEvidence(genreKey, answers, results);
+      evidenceHeader = '■ 実際に迷わず選んでいた場面（回答の根拠として、1〜2箇所具体的に引用してください）';
+      evidenceSummary = evidenceLines.length > 0
+        ? evidenceLines.join('\n')
+        : '（今回は「どちらとも言えない」寄りの回答が多く、はっきり一方を選んだ場面は少なめでした。無理に場面を引用せず、資質の描写に集中してください）';
+    } else {
+      const sceneLines = buildSceneReferences(genreKey, answers, results);
+      evidenceHeader = '■ 実際に判断が分かれた場面（場面の状況と表れた資質だけを参考にし、選択肢の文言は引用しないでください）';
+      evidenceSummary = sceneLines.length > 0
+        ? sceneLines.join('\n')
+        : '（今回は「どちらとも言えない」寄りの回答が多く、はっきり判断が分かれた場面は少なめでした。無理に場面を参照せず、資質の描写に集中してください）';
+    }
+
+    const systemPrompt = STYLE_SYSTEM_PROMPTS[style]();
+
+    const userPrompt = `以下は、あるフォトグラファー/ビデオグラファーの診断結果です。上記のルールに従って、JSON形式で出力してください。
+
+■ 対極的な価値観（文章に自然に溶け込ませてください）
+${bipolarSummary}
+
+■ 際立って表れている資質（組み合わせとして統合して描いてください）
+${notableSummary}
+
+${evidenceHeader}
+${evidenceSummary}`;
+
+    const response = await fetch("/api/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ system: systemPrompt, userPrompt })
+    });
+
+    if (!response.ok) {
+      let bodyText = '';
+      try { bodyText = await response.text(); } catch(e2) { /* ignore */ }
+      throw new Error("APIエラー status=" + response.status + " body=" + bodyText.slice(0,300));
+    }
+    const data = await response.json();
+    if (!data.result) throw new Error("応答にresultがありません: " + JSON.stringify(data).slice(0,300));
+
+    const cleaned = data.result.trim().replace(/^```json\s*/i, '').replace(/```$/,'').trim();
+    let parsed;
+    try {
+      parsed = JSON.parse(cleaned);
+    } catch (parseErr) {
+      throw new Error("JSON解析失敗: " + parseErr.message + " / 受信内容(先頭300文字): " + cleaned.slice(0,300));
+    }
+    if (!parsed.overview || !Array.isArray(parsed.sections) || parsed.sections.length < 2 || !parsed.insight || !parsed.insight.lead || !parsed.insight.text) {
+      throw new Error("JSON構造が不正: " + cleaned.slice(0,300));
+    }
+    return parsed;
+  }
+
+  let lastErrorDetail = '';
+  function showErrorDetail(e){
+    lastErrorDetail = 'メッセージ: ' + (e && e.message ? e.message : String(e))
+      + '\nUA: ' + (navigator.userAgent || '不明');
+    el('error-detail-panel').textContent = lastErrorDetail;
+  }
+
+  const STYLE_KEYS = ['default', 'mbti', 'fortune'];
+
+  async function generateAllStyles(){
+    const tasks = [];
+    state.genreQueue.forEach(g => {
+      STYLE_KEYS.forEach(style => {
+        tasks.push(
+          generateProfile(g, state.resultsByGenre[g], state.answers, style)
+            .then(profile => ({ g, style, profile }))
+        );
+      });
+    });
+    const settled = await Promise.all(tasks);
+    state.genreQueue.forEach(g => { state.profileByGenre[g] = {}; });
+    settled.forEach(({g, style, profile}) => { state.profileByGenre[g][style] = profile; });
+  }
+
+  async function finishAll(){
+    showScreen('loading');
+    try {
+      state.genreQueue.forEach(g => {
+        state.resultsByGenre[g] = computeResultsFor(g);
+      });
+      await generateAllStyles();
+      state.currentResultGenre = state.genreQueue[0];
+      state.currentStyle = 'default';
+      showScreen('result');
+      renderResult();
+    } catch (e) {
+      console.error(e);
+      showErrorDetail(e);
+      el('error-message').textContent = '通信エラーが発生しました。もう一度お試しください。';
+      showScreen('error');
+    }
+  }
+
+  el('error-detail-toggle').addEventListener('click', () => {
+    const panel = el('error-detail-panel');
+    const isHidden = panel.style.display === 'none';
+    panel.style.display = isHidden ? 'block' : 'none';
+    el('error-detail-copy').style.display = isHidden ? 'block' : 'none';
+    el('error-detail-toggle').textContent = isHidden ? 'エラーの詳細を隠す' : 'エラーの詳細を表示（開発者へ報告する場合）';
+  });
+  el('error-detail-copy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(lastErrorDetail);
+      const btn = el('error-detail-copy');
+      const original = btn.textContent;
+      btn.textContent = 'コピーしました';
+      setTimeout(() => { btn.textContent = original; }, 1200);
+    } catch (e) { /* clipboard unavailable */ }
+  });
+
+  el('retry-btn').addEventListener('click', async () => {
+    showScreen('loading');
+    try {
+      await generateAllStyles();
+      state.currentResultGenre = state.genreQueue[0];
+      state.currentStyle = 'default';
+      showScreen('result');
+      renderResult();
+    } catch (e) {
+      showErrorDetail(e);
+      showScreen('error');
+    }
+  });
+
+  // ============================================================
+  // 結果画面
+  // ============================================================
+  function renderResultText(){
+    const gKey = state.currentResultGenre;
+    const profile = state.profileByGenre[gKey][state.currentStyle];
+
+    el('overview-text').textContent = profile.overview;
+    const container = el('sections-container');
+    const allBlocks = [...profile.sections, profile.insight];
+    container.innerHTML = allBlocks.map(s => `
+      <div class="section-block">
+        <p class="section-lead">${s.lead}</p>
+        <p class="section-text">${s.text}</p>
+      </div>
+    `).join('');
+
+    const results = state.resultsByGenre[gKey];
+    el('share-type-name').textContent = results.type.name;
+    el('share-type-tagline').textContent = results.type.tagline;
+    el('share-overview').textContent = profile.overview;
+  }
+
+  document.querySelectorAll('.style-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      state.currentStyle = tab.dataset.style;
+      document.querySelectorAll('.style-tab').forEach(elm => {
+        elm.classList.toggle('active', elm === tab);
+      });
+      renderResultText();
+    });
+  });
+
+  function renderResult(){
+    const gKey = state.currentResultGenre;
+    const results = state.resultsByGenre[gKey];
+
+    el('debug-panel').innerHTML = buildDebugHTML(results);
+
+    el('type-name').textContent = results.type.name;
+    el('type-tagline').textContent = results.type.tagline;
+    document.querySelectorAll('.style-tab').forEach(elm => {
+      elm.classList.toggle('active', elm.dataset.style === state.currentStyle);
+    });
+    renderResultText();
+
+    const bothDiagnosed = state.genreQueue.length === 2;
+    if (bothDiagnosed) {
+      // 両ジャンル診断済み：結果ページ間のナビゲーション
+      if (gKey === state.genreQueue[0]) {
+        const nextKey = state.genreQueue[1];
+        el('cross-genre-btn').style.display = '';
+        el('cross-genre-btn').textContent = `${GENRES[nextKey].label}の結果へ`;
+        el('cross-genre-btn').onclick = () => {
+          state.currentResultGenre = nextKey;
+          renderResult();
+          window.scrollTo(0,0);
+        };
+        el('back-genre-btn').style.display = 'none';
+      } else {
+        const prevKey = state.genreQueue[0];
+        el('back-genre-btn').style.display = '';
+        el('back-genre-btn').textContent = `${GENRES[prevKey].label}のページに戻る`;
+        el('back-genre-btn').onclick = () => {
+          state.currentResultGenre = prevKey;
+          renderResult();
+          window.scrollTo(0,0);
+        };
+        el('cross-genre-btn').style.display = 'none';
+      }
+    } else {
+      // 単一ジャンルのみ診断：同じ職種内でもう一方のジャンルが選べれば、新たに診断する導線を残す
+      const order = (OCCUPATION_GENRES[state.occupation]||[]).filter(g=>g.available).map(g=>g.key);
+      const otherKey = order.find(k => k !== gKey);
+      if (otherKey) {
+        el('cross-genre-btn').style.display = '';
+        el('cross-genre-btn').textContent = `${GENRES[otherKey].label}も診断する`;
+        el('cross-genre-btn').onclick = () => {
+          state = freshState([otherKey], state.occupation);
+          showScreen('quiz');
+          renderQuiz();
+        };
+      } else {
+        el('cross-genre-btn').style.display = 'none';
+      }
+      el('back-genre-btn').style.display = 'none';
+    }
+  }
+
+  el('copy-btn').addEventListener('click', async () => {
+    try {
+      const results = state.resultsByGenre[state.currentResultGenre];
+      const profile = state.profileByGenre[state.currentResultGenre][state.currentStyle];
+      const text = `${results.type.name}\n${results.type.tagline}\n\n${profile.overview}\n\n`
+        + profile.sections.map(s => `${s.lead}\n${s.text}`).join('\n\n')
+        + `\n\n✦ ${profile.insight.lead}\n${profile.insight.text}`;
+      await navigator.clipboard.writeText(text);
+      const btn = el('copy-btn');
+      btn.style.borderColor = 'var(--accent)'; btn.style.color = 'var(--accent)';
+      setTimeout(() => { btn.style.borderColor=''; btn.style.color=''; }, 1200);
+    } catch (e) { /* clipboard unavailable */ }
+  });
+
+  el('save-image-btn').addEventListener('click', async () => {
+    try {
+      const canvas = await html2canvas(el('share-card'), { scale: 2, backgroundColor: '#ffffff' });
+      const link = document.createElement('a');
+      link.download = 'cti-diagnosis-result.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    } catch (e) {
+      console.error(e);
+      alert('画像の作成に失敗しました。もう一度お試しください。');
+    }
+  });
+
+  el('share-x-btn').addEventListener('click', () => {
+    const results = state.resultsByGenre[state.currentResultGenre];
+    const profile = state.profileByGenre[state.currentResultGenre][state.currentStyle];
+    const text = `私は${results.type.name}タイプでした。\n${profile.overview}\n#CTI診断`;
+    const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  });
+
+  el('reset-btn').addEventListener('click', () => {
+    resetToTop();
+  });
+
+  el('debug-toggle').addEventListener('click', () => {
+    const panel = el('debug-panel');
+    const isHidden = panel.style.display === 'none';
+    panel.style.display = isHidden ? 'block' : 'none';
+    el('debug-toggle').textContent = isHidden ? '開発者用：数値を隠す' : '開発者用：数値を表示';
+  });
+</script>
+</body>
+</html>
