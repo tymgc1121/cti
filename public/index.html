@@ -205,6 +205,15 @@
   .back-link:hover{color:var(--text);}
   .back-link:disabled{opacity:0.3; cursor:default;}
 
+  .discomfort-check{
+    display:flex; align-items:center; gap:8px;
+    margin-top:18px;
+    font-size:11.5px; color:var(--text-dim);
+    cursor:pointer; user-select:none;
+  }
+  .discomfort-check input{ accent-color: var(--accent); cursor:pointer; }
+  .discomfort-check:hover{ color:var(--text); }
+
   @media (max-width:480px){
     .scale-endpoint{width:14px; font-size:13px;}
     .scale-dot{width:24px; height:24px;}
@@ -285,6 +294,23 @@
   .icon-btn svg{ width:18px; height:18px; display:block; }
   .icon-btn:hover{ border-color:var(--accent); color:var(--accent); }
   .icon-btn:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+
+  .survey-block{ margin-top:8px; }
+  .survey-divider{ height:1px; background:var(--line); margin:36px 0 30px; }
+  .survey-lead{ font-size:12px; line-height:1.9; color:var(--text-dim); text-align:center; margin:0 0 26px; }
+  .survey-field{ margin-bottom:26px; }
+  .survey-question{ font-size:13.5px; font-weight:600; color:var(--text); margin:0 0 14px; text-align:center; }
+  .survey-scale-wrap .scale-track{ justify-content:center; gap:2px; }
+  #survey-style-pick{ justify-content:center; }
+  .survey-textarea{
+    width:100%; min-height:90px; resize:vertical;
+    font-family:'Shippori Mincho', serif; font-size:13.5px; color:var(--text);
+    border:1px solid var(--line); border-radius:var(--radius-sm);
+    padding:12px 14px; background:var(--bg);
+  }
+  .survey-textarea:focus{ outline:none; border-color:var(--accent); }
+  #survey-submit-btn{ display:block; width:100%; }
+  .survey-thanks{ text-align:center; font-size:13px; color:var(--accent); margin:16px 0 0; }
 
   .debug-toggle-wrap{margin-top:36px; padding-top:20px; border-top:1px dashed var(--line);}
   .debug-toggle{background:none; border:none; color:var(--text-dim); font-size:11.5px; font-family:'Shippori Mincho', serif; cursor:pointer; padding:0; text-decoration:underline; text-underline-offset:3px;}
@@ -378,6 +404,10 @@
       <button class="back-link" id="back-btn">← 前の質問</button>
       <button class="back-link" id="top-btn">トップページへ</button>
     </div>
+    <label class="discomfort-check">
+      <input type="checkbox" id="discomfort-checkbox">
+      <span>この設問、言い回しや状況設定に少し違和感がある</span>
+    </label>
   </section>
 
   <section id="view-loading" class="view">
@@ -414,6 +444,42 @@
       </button>
     </div>
     <button class="btn-ghost btn-ghost-small" id="reset-btn">トップページへ</button>
+
+    <div class="survey-block" id="survey-block" style="display:none;">
+      <div class="survey-divider"></div>
+      <p class="survey-lead">上のA・B・Cのタブを切り替えて見比べたうえで、よろしければ簡単なアンケートにご協力ください</p>
+
+      <div class="survey-field">
+        <p class="survey-question">どの文章が一番しっくりきましたか？</p>
+        <div class="style-switch" id="survey-style-pick">
+          <button type="button" class="style-tab" data-survey-style="default">A</button>
+          <button type="button" class="style-tab" data-survey-style="mbti">B</button>
+          <button type="button" class="style-tab" data-survey-style="fortune">C</button>
+        </div>
+      </div>
+
+      <div class="survey-field">
+        <p class="survey-question">診断結果への満足度は？</p>
+        <div class="scale-wrap survey-scale-wrap">
+          <div class="scale-row">
+            <span class="scale-endpoint">1</span>
+            <div class="scale-track" id="survey-satisfaction-track"></div>
+            <span class="scale-endpoint">5</span>
+          </div>
+          <div class="scale-caption-row">
+            <span>不満</span><span></span><span>満足</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="survey-field">
+        <p class="survey-question">ご自由にどうぞ（任意）</p>
+        <textarea class="survey-textarea" id="survey-textarea" placeholder="気になった点、感想など"></textarea>
+      </div>
+
+      <button class="btn-primary" id="survey-submit-btn" disabled>アンケートを送信する</button>
+      <p class="survey-thanks" id="survey-thanks" style="display:none;">ご回答ありがとうございました。</p>
+    </div>
 
     <div class="debug-toggle-wrap">
       <button class="debug-toggle" id="debug-toggle">開発者用：数値を表示</button>
@@ -750,13 +816,50 @@
   // genreIndex: genreQueue内の現在位置
   // resultsByGenre / profileByGenre: ジャンルごとの結果・AI生成文
   // currentResultGenre: 結果画面で今表示しているジャンル
+  // discomfortFlags: { [genreKey]: { [questionId]: true } } 違和感チェックが入った設問
+  // surveySubmitted: アンケート送信済みか
   let state = {
     occupation: null,
     selectedGenres: [], genreQueue: [], genreIndex: 0,
     current: 0, answers: {},
     resultsByGenre: {}, profileByGenre: {}, currentResultGenre: null,
     currentStyle: 'default',
+    discomfortFlags: {}, surveySubmitted: false,
   };
+
+  // ============================================================
+  // データ収集：回答ログ／違和感チェック／アンケートをスプレッドシートに送信
+  // ============================================================
+  // 下記URLをGoogle Apps Scriptの「ウェブアプリとしてデプロイ」で発行されたURLに置き換えてください。
+  // (デプロイ方法はこのファイルと一緒に渡している apps-script.gs 側のコメントを参照)
+  const SHEET_ENDPOINT = 'https://script.google.com/macros/s/AKfycbxAeWiZW8cL5DmFFhFezHsQ-ZP-0NW42akEJFB5WyrgZ07SEIWtzyWW_5xl7LQr85bi/exec';
+
+  // ブラウザタブを開いている間、診断のやり直し・複数ジャンル診断をまたいで
+  // 同一人物の送信データを紐付けるためのID。
+  const sessionId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('sid-' + Date.now() + '-' + Math.random().toString(16).slice(2));
+
+  function logToSheet(sheetName, rowObj){
+    if (!SHEET_ENDPOINT || SHEET_ENDPOINT.indexOf('XXXX') !== -1){
+      console.warn('[CTI] SHEET_ENDPOINT が未設定のため送信をスキップしました:', sheetName, rowObj);
+      return;
+    }
+    // Apps Script Web AppはCORSのプリフライトに対応していないため、
+    // text/plain + no-cors で送信する(レスポンス内容は読めないが書き込みは行われる)。
+    fetch(SHEET_ENDPOINT, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ sheet: sheetName, row: rowObj }),
+    }).catch(err => console.warn('[CTI] シートへの送信に失敗しました', sheetName, err));
+  }
+
+  // 回答値(0/0.25/0.5/0.75/1)を、人が読める回答ラベルへ変換
+  // ※OPTIONSはこのファイル内でこの後に定義されるが、この関数は診断完了後にしか
+  //   呼ばれないため問題ない。
+  function answerLabel(value){
+    const found = OPTIONS.find(o => o.value === value);
+    return found ? found.label : '(未回答)';
+  }
 
   const el = id => document.getElementById(id);
   const views = ['start','transition','quiz','loading','result','error'];
@@ -783,6 +886,7 @@
       current: 0, answers: {},
       resultsByGenre: {}, profileByGenre: {}, currentResultGenre: null,
       currentStyle: 'default',
+      discomfortFlags: {}, surveySubmitted: false,
     };
   }
   function resetToTop(){
@@ -792,7 +896,10 @@
       current: 0, answers: {},
       resultsByGenre: {}, profileByGenre: {}, currentResultGenre: null,
       currentStyle: 'default',
+      discomfortFlags: {}, surveySubmitted: false,
     };
+    surveyPickedStyle = null;
+    surveyPickedSatisfaction = null;
     document.querySelectorAll('.occupation-option').forEach(elm=>elm.classList.remove('selected'));
     el('genre-select-wrap').style.display = 'none';
     el('genre-options-container').innerHTML = '';
@@ -908,6 +1015,14 @@
     });
 
     el('back-btn').disabled = state.current === 0;
+
+    const flagsForGenre = state.discomfortFlags[genreKey] || {};
+    const checkbox = el('discomfort-checkbox');
+    checkbox.checked = !!flagsForGenre[q.id];
+    checkbox.onchange = () => {
+      state.discomfortFlags[genreKey] = state.discomfortFlags[genreKey] || {};
+      state.discomfortFlags[genreKey][q.id] = checkbox.checked;
+    };
   }
 
   function selectAnswer(qid, value){
@@ -1243,12 +1358,48 @@ ${evidenceSummary}`;
     settled.forEach(({g, style, profile}) => { state.profileByGenre[g][style] = profile; });
   }
 
+  // 回答ログ・違和感チェックをスプレッドシートに送信(診断完了時に1回だけ)
+  function logDiagnosisData(){
+    state.genreQueue.forEach(g => {
+      const genre = GENRES[g];
+      const results = state.resultsByGenre[g];
+
+      const summary = genre.questions.map(q => `${q.id}:${answerLabel(state.answers[q.id])}`).join(' / ');
+      const answersJson = {};
+      genre.questions.forEach(q => { answersJson[q.id] = state.answers[q.id]; });
+
+      logToSheet('回答ログ', {
+        timestamp: new Date().toISOString(),
+        session_id: sessionId,
+        occupation: state.occupation,
+        genre: `${genre.label}(${g})`,
+        type_name: results.type.name,
+        answers_summary: summary,
+        answers_json: JSON.stringify(answersJson),
+      });
+
+      const flags = state.discomfortFlags[g] || {};
+      Object.keys(flags).forEach(qid => {
+        if (!flags[qid]) return;
+        const q = genre.questions.find(qq => qq.id === qid);
+        logToSheet('違和感チェック', {
+          timestamp: new Date().toISOString(),
+          session_id: sessionId,
+          genre: `${genre.label}(${g})`,
+          question_id: qid,
+          question_text: q ? q.text : '',
+        });
+      });
+    });
+  }
+
   async function finishAll(){
     showScreen('loading');
     try {
       state.genreQueue.forEach(g => {
         state.resultsByGenre[g] = computeResultsFor(g);
       });
+      logDiagnosisData();
       await generateAllStyles();
       state.currentResultGenre = state.genreQueue[0];
       state.currentStyle = 'default';
@@ -1380,7 +1531,71 @@ ${evidenceSummary}`;
       }
       el('back-genre-btn').style.display = 'none';
     }
+
+    renderSurveyBlock(gKey);
   }
+
+  // ============================================================
+  // 結果画面下部のアンケート
+  // ============================================================
+  let surveyPickedStyle = null;
+  let surveyPickedSatisfaction = null;
+
+  function renderSurveyBlock(gKey){
+    const block = el('survey-block');
+    const isLastGenre = gKey === state.genreQueue[state.genreQueue.length - 1];
+    if (!isLastGenre || state.surveySubmitted) {
+      block.style.display = 'none';
+      return;
+    }
+    block.style.display = '';
+
+    document.querySelectorAll('#survey-style-pick .style-tab').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.surveyStyle === surveyPickedStyle);
+      btn.onclick = () => {
+        surveyPickedStyle = btn.dataset.surveyStyle;
+        renderSurveyBlock(gKey);
+      };
+    });
+
+    const track = el('survey-satisfaction-track');
+    track.innerHTML = '';
+    [1,2,3,4,5].forEach((n, i) => {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.className = 'scale-dot' + (surveyPickedSatisfaction === n ? ' selected' : '');
+      dot.setAttribute('aria-label', `満足度${n}`);
+      dot.title = String(n);
+      dot.addEventListener('click', () => {
+        surveyPickedSatisfaction = n;
+        renderSurveyBlock(gKey);
+      });
+      track.appendChild(dot);
+      if (i < 4) {
+        const line = document.createElement('div');
+        line.className = 'scale-line';
+        track.appendChild(line);
+      }
+    });
+
+    el('survey-submit-btn').disabled = !(surveyPickedStyle && surveyPickedSatisfaction);
+  }
+
+  el('survey-submit-btn').addEventListener('click', () => {
+    if (!surveyPickedStyle || !surveyPickedSatisfaction) return;
+    logToSheet('アンケート', {
+      timestamp: new Date().toISOString(),
+      session_id: sessionId,
+      occupation: state.occupation,
+      genres: state.genreQueue.map(g => GENRES[g].label).join('/'),
+      best_style: surveyPickedStyle,
+      satisfaction: surveyPickedSatisfaction,
+      free_text: el('survey-textarea').value,
+    });
+    state.surveySubmitted = true;
+    el('survey-submit-btn').style.display = 'none';
+    el('survey-thanks').style.display = '';
+  });
 
   el('copy-btn').addEventListener('click', async () => {
     try {
