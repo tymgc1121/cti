@@ -302,13 +302,15 @@
   .survey-question{ font-size:13.5px; font-weight:600; color:var(--text); margin:0 0 14px; text-align:center; }
   .survey-scale-wrap .scale-track{ justify-content:center; gap:2px; }
   #survey-style-pick{ justify-content:center; }
-  .survey-textarea{
-    width:100%; min-height:90px; resize:vertical;
+  .survey-textarea, .survey-input{
+    width:100%;
     font-family:'Shippori Mincho', serif; font-size:13.5px; color:var(--text);
     border:1px solid var(--line); border-radius:var(--radius-sm);
     padding:12px 14px; background:var(--bg);
   }
-  .survey-textarea:focus{ outline:none; border-color:var(--accent); }
+  .survey-textarea{ min-height:90px; resize:vertical; margin-bottom:12px; }
+  .survey-textarea:focus, .survey-input:focus{ outline:none; border-color:var(--accent); }
+  .survey-textarea::placeholder, .survey-input::placeholder{ color:var(--text-dim); }
   #survey-submit-btn{ display:block; width:100%; }
   .survey-thanks{ text-align:center; font-size:13px; color:var(--accent); margin:16px 0 0; }
 
@@ -474,7 +476,8 @@
 
       <div class="survey-field">
         <p class="survey-question">ご自由にどうぞ（任意）</p>
-        <textarea class="survey-textarea" id="survey-textarea" placeholder="気になった点、感想など"></textarea>
+        <textarea class="survey-textarea" id="survey-textarea" placeholder="感想などを聞かせてください"></textarea>
+        <input type="text" class="survey-input" id="survey-name" placeholder="名前を記入いただけると幸いです">
       </div>
 
       <button class="btn-primary" id="survey-submit-btn" disabled>アンケートを送信する</button>
@@ -516,23 +519,23 @@
 
   const WEDDING_QUESTIONS = [
   { id:'q1', text:'挙式前、支度をしている時間', aText:'支度中の何気ない仕草や会話など、自然に流れる時間を追いたい', bText:'一番きれいに見える瞬間やタイミングを見極めて、整った一枚を残したい', touches:[{kind:'pair', axisA:'記録志向', axisB:'完成美志向', M:4}] },
-  { id:'q7', text:'挙式前、新郎新婦が少し緊張しているように見えたら', aText:'そのまま見守り、自然な表情が出る瞬間を待つ', bText:'声をかけて、場を和ませる', touches:[{kind:'pair', axisA:'観察力', axisB:'フレンドリー力', M:3}] },
-  { id:'q11', text:'新郎新婦とゲストのどちらも良い表情をしている瞬間が重なったら', aText:'新郎新婦の表情を優先する', bText:'その場全体の関係性が伝わる画を優先する', touches:[{kind:'pair', axisA:'ふたり主体性', axisB:'周囲関係性', M:3}] },
+  { id:'q7', text:'挙式前、新郎新婦が少し緊張しているように見えたら', aText:'そのままの自然な表情を撮る', bText:'声をかけて緊張をほぐしてから撮る', touches:[{kind:'pair', axisA:'観察力', axisB:'フレンドリー力', M:3}] },
+  { id:'q11', text:'ケーキ入刀の写真なら？', aText:'ケーキを前にしたふたりの表情がしっかり分かる写真', bText:'ふたりと、それを楽しそうに見ているゲストが一緒に写った写真', touches:[{kind:'pair', axisA:'ふたり主体性', axisB:'周囲関係性', M:3}] },
   { id:'q2', text:'セレクトで最後まで迷う2枚', aText:'多少構図が崩れていても、感情が強く出ている方を選ぶ', bText:'感情は控えめでも、光・構図・背景まで整っている方を選ぶ', touches:[{kind:'pair', axisA:'記録志向', axisB:'完成美志向', M:4}] },
   { id:'q15', text:'見慣れた会場・よくあるシーンを撮るとき、より探したくなるのは', aText:'その日、その人たちだからこそ生まれている違いを丁寧に拾う', bText:'自分ならではの新しい見え方や切り取り方を探す', touches:[{kind:'pair', axisA:'観察力', axisB:'作家性', M:3}] },
   { id:'q8', text:'撮影の合間、親族と二人きりになったら', aText:'必要なとき以外は少し距離を置いて見守る', bText:'撮影と関係ない話もして、打ち解ける時間にする', touches:[{kind:'pair', axisA:'観察力', axisB:'フレンドリー力', M:3}] },
   { id:'q12', text:'新婦の入場シーンで、より意識が向くのは', aText:'新婦自身の表情に意識が向く', bText:'新婦を見ている周りの人たちの表情に意識が向く', touches:[{kind:'pair', axisA:'ふたり主体性', axisB:'周囲関係性', M:3}] },
-  { id:'q3', text:'結びまで残り10分', aText:'家族や友人とのやりとりなど、その日最後に起きる出来事を撮りたい', bText:'新郎新婦の、その日を象徴する一枚を丁寧に仕上げたい', touches:[{kind:'pair', axisA:'記録志向', axisB:'完成美志向', M:4}] },
+  { id:'q3', text:'リハーサル前、ふたりでチャペル撮影をしているときに、お母さんがふと入ってきたら？', aText:'ふたりの写真が少し減っても、そのとき自然に生まれたやり取りや表情を残したい', bText:'予定通りチャペルの光や空間を活かした、ふたりだけの一枚を優先したい', touches:[{kind:'pair', axisA:'記録志向', axisB:'完成美志向', M:4}] },
   { id:'q16', text:'写真を撮るためにゲストと接するとしたら', aText:'まずその人と仲良くなることを大事にする', bText:'自分ならではの表現につながる関わり方を意識する', touches:[{kind:'pair', axisA:'フレンドリー力', axisB:'作家性', M:3}] },
-  { id:'q9', text:'ゲストの中に、明らかに楽しそうにしている人を見つけたら', aText:'しばらく様子を見て、自然な瞬間を待つ', bText:'近くに行って、話しかけながらタイミングを探す', touches:[{kind:'pair', axisA:'観察力', axisB:'フレンドリー力', M:3}] },
+  { id:'q9', text:'ゲスト同士が盛り上がっています。どう撮る？', aText:'客観的な視点で撮る', bText:'その中の一員のような視点で撮る', touches:[{kind:'pair', axisA:'観察力', axisB:'フレンドリー力', M:3}] },
   { id:'q13', text:'乾杯の瞬間、シャッターを切るなら', aText:'乾杯するふたりの表情にレンズを向ける', bText:'乾杯を見つめるゲストの表情にレンズを向ける', touches:[{kind:'pair', axisA:'ふたり主体性', axisB:'周囲関係性', M:3}] },
-  { id:'q4', text:'10年後、ふたりと一緒に写真を見ています。どちらが言われて嬉しい？', aText:'「あの日のこと、この写真を見るとちゃんと思い出せるね」', bText:'「この写真、何年経ってもやっぱり綺麗だね」', touches:[{kind:'pair', axisA:'記録志向', axisB:'完成美志向', M:4}] },
-  { id:'q17', text:'披露宴の合間に、自分も新郎新婦もちょっとだけ自由な時間ができました', aText:'カメラを置いて、いまのふたりの気持ちに耳を傾ける時間にする', bText:'この時間だからこそ撮れる、自分にしかない一枚を探しに行く', touches:[{kind:'pair', axisA:'ふたり主体性', axisB:'作家性', M:3}] },
-  { id:'q10', text:'新郎新婦を撮っていない時間、どちらの過ごし方が自分に近い', aText:'少し離れて会場全体の様子を見ている', bText:'親族やゲストの輪に入っていく', touches:[{kind:'pair', axisA:'観察力', axisB:'フレンドリー力', M:3}] },
-  { id:'q14', text:'披露宴後半、少し自由な時間ができたとき', aText:'新郎新婦の周りで起きていることに注力する', bText:'新郎新婦から少し離れて、ゲストたちの間で起きている良い瞬間を探す', touches:[{kind:'pair', axisA:'ふたり主体性', axisB:'周囲関係性', M:3}] },
+  { id:'q4', text:'アルバムの表紙にするなら？', aText:'この日の出来事や関係性を思い出せる一枚', bText:'光や構図まで美しく、何度見ても惹かれる一枚', touches:[{kind:'pair', axisA:'記録志向', axisB:'完成美志向', M:4}] },
+  { id:'q17', text:'結びまで残り10分', aText:'カメラを置いて、いまのふたりの気持ちに耳を傾ける時間にする', bText:'この時間だからこそ撮れる、自分にしかない一枚を探しに行く', touches:[{kind:'pair', axisA:'ふたり主体性', axisB:'作家性', M:3}] },
+  { id:'q10', text:'ゲスト(まだどんなキャラクターか掴めてない)にカメラを向けたら、目が合いました。', aText:'相手が意識しなくなるまで少し距離を置いて、そのあと自然な状態を撮る', bText:'そのまま会話をしてから写真を撮る', touches:[{kind:'pair', axisA:'観察力', axisB:'フレンドリー力', M:3}] },
+  { id:'q14', text:'挙式直前、新郎新婦は準備を終え、始まるのを待っているとき', aText:'ふたりの表情や会話を見ながら、その時間を撮る', bText:'ふたりを離れて、会場で待っている家族やゲストの様子を撮る', touches:[{kind:'pair', axisA:'ふたり主体性', axisB:'周囲関係性', M:3}] },
   { id:'q5', text:'結婚式の一日を撮り終えたとき、「撮れてよかった」と感じるのは', aText:'予定していなかった、何気ない瞬間がたくさん残っていること', bText:'思い描いていた通りの写真がきちんと撮れていること', touches:[{kind:'pair', axisA:'記録志向', axisB:'完成美志向', M:4}] },
-  { id:'q18', text:'会場全体を見渡すとき、より探しているのは', aText:'家族やゲストとの繋がりが伝わる場面', bText:'自分にしか見えていない、独自の切り取り方', touches:[{kind:'pair', axisA:'周囲関係性', axisB:'作家性', M:3}] },
-  { id:'q6', text:'マストカットを一通り撮り終えたあと、次に探すのは', aText:'いろんな人の良い表情を探す', bText:'良い情景や光などを探す', touches:[{kind:'pair', axisA:'記録志向', axisB:'完成美志向', M:4}, {kind:'single', axis:'作家性', M:4, dir:'normal'}] },
+  { id:'q18', text:'結婚式全体を通して、より探しているのは？', aText:'「この人たちの関係、残したいな」と思う場面', bText:'「今まで見たことのない一枚になりそう」と思う場面', touches:[{kind:'pair', axisA:'周囲関係性', axisB:'作家性', M:3}] },
+  { id:'q6', text:'マストカットを一通り撮り終えたあと、次に探すのは', aText:'まだ撮れていない人の表情や、自然なやり取り', bText:'衣装や空間まで含めて、一枚として印象に残る切り取り', touches:[{kind:'pair', axisA:'記録志向', axisB:'完成美志向', M:4}, {kind:'single', axis:'作家性', M:4, dir:'normal'}] },
   ];
 
   const PREWD_QUESTIONS = [
@@ -557,22 +560,22 @@
   { id:'v1', text:'お仕度中、2人が会話して盛り上がっている時、少し離れた場所に綺麗な光を見つけたら？', aText:'今起きている会話をそのまま撮る', bText:'場所を変えて撮ることを提案する', touches:[{kind:'linear_pair', axisA:'記録', axisB:'演出', weight:2}] },
   { id:'v2', text:'新郎新婦だけで撮れる時間が5分できたら？', aText:'2人に会話したり普段通り過ごしてもらい、その中で生まれる表情や動きを撮る', bText:'歩く・立ち止まるなど、いくつか動きを提案しながら撮る', touches:[{kind:'linear_pair', axisA:'記録', axisB:'演出', weight:2}] },
   { id:'v3', text:'印象的な瞬間が撮れた時、どちらの見せ方を選ぶことが多い？', aText:'その瞬間の実際の速度や間を活かす', bText:'スローモーションなどを使って、その瞬間を強調する', touches:[{kind:'linear_pair', axisA:'記録', axisB:'演出', weight:1}, {kind:'linear_pair', axisA:'実時間', axisB:'時間演出', weight:1}] },
-  { id:'v4', text:'挙式のシーンを編集している時、披露宴で撮れた印象的なカットが合いそうだったら？', aText:'その時間の流れが伝わるように、挙式の素材を中心に構成する', bText:'場面同士のつながりを活かして、披露宴の素材も取り入れて構成する', touches:[{kind:'linear_pair', axisA:'記録', axisB:'演出', weight:1}, {kind:'linear_pair', axisA:'時間のまとまり', axisB:'時間をまたぐ再構成', weight:1}] },
-  { id:'v5', text:'同じ役割として使える2つのカットが残った。どちらを選ぶ？', aText:'その一度にしかない表情や動きがあるカット', bText:'光・構図・カメラワークが狙い通りまとまったカット', touches:[{kind:'linear_pair', axisA:'瞬間', axisB:'技術的完成度', weight:1}] },
-  { id:'v6', text:'限られた尺の中で、どちらを中心に構成する？', aText:'新郎新婦の表情や行動を中心に、2人の一日を描く', bText:'家族や友人とのやり取りを中心に、その日の空気感を描く', touches:[{kind:'linear_pair', axisA:'主役集中', axisB:'視点の広がり', weight:1}] },
+  { id:'v4', text:'挙式と披露宴、どちらにも印象的なカットがある時、編集はどちらに近い？', aText:'挙式は挙式、披露宴は披露宴で、それぞれの時間の流れを活かして構成する', bText:'挙式と披露宴の素材を行き来しながら、ひとつの流れとして構成する', touches:[{kind:'linear_pair', axisA:'記録', axisB:'演出', weight:1}, {kind:'linear_pair', axisA:'時間のまとまり', axisB:'時間再構成', weight:1}] },
+  { id:'v5', text:'再入場で会場が盛り上がっている時、どちらのカットを残したい？', aText:'多少手ブレがあっても、歓声や笑顔など、その瞬間の熱量を近い距離で捉えた手持ちのカット', bText:'ジンバルを大きく動かして、二人や会場の動きを勢いよく見せるカット', touches:[{kind:'linear_pair', axisA:'瞬間', axisB:'技術的完成度', weight:1}] },
+  { id:'v6', text:'限られた尺の中で、どちらにより多く時間を使う？', aText:'メインとなる新郎新婦の行動や表情を追うカット', bText:'新郎新婦の周りで起きている、家族や友人の表情ややり取りを拾うカット', touches:[{kind:'linear_pair', axisA:'メイン主体', axisB:'メイン以外への視点', weight:1}] },
   { id:'v7', text:'メインとなるシーンは、すでに編集として完成している。あと1カットだけ追加するとしたら？', aText:'その出来事の動きやディテールがより伝わるカット', bText:'その出来事を見ていたゲストの表情やリアクション', touches:[{kind:'linear_pair', axisA:'出来事', axisB:'周囲の反応', weight:1}] },
   { id:'v8', text:'同じ場面を撮るなら、どちらの見せ方に惹かれる？', aText:'その場にいる感覚が伝わる距離や視点で撮る', bText:'構図・レンズ・カメラワークで、撮影者ならではの見え方を作る', touches:[{kind:'linear_pair', axisA:'瞬間・臨場', axisB:'画・表現', weight:1}] },
-  { id:'v9', text:'結婚式一日の素材を編集する時、どちらに近い？', aText:'印象に残った場面それぞれの画力やシーンの魅力を活かして構成する', bText:'一日の中からコンセプトを見つけ、それが伝わるように構成する', touches:[{kind:'linear_pair', axisA:'画・表現', axisB:'コンセプト・構成', weight:1}] },
+  { id:'v9', text:'結婚式一日の素材を編集する時、どちらに近い？', aText:'一つひとつのシーンの画力や魅力を活かし、その積み重ねで全体を構成する', bText:'一日の中からコンセプトを見つけ、それが伝わるように全体を構成する', touches:[{kind:'linear_pair', axisA:'画・表現', axisB:'コンセプト・構成', weight:1}] },
   { id:'v10', text:'限られた尺で、どちらをより残したい？', aText:'その日に何が起きたのかが、しっかり記録として残るカット', bText:'出来事の説明は少なくても、その時の感情や空気が残るカット', touches:[{kind:'linear_pair', axisA:'出来事・記録', axisB:'感情・空気', weight:1}] },
   { id:'v11', text:'親御さんが涙を流しているシーン。どちらの撮り方に近い？', aText:'表情や涙がはっきり伝わる角度から撮る', bText:'表情をすべて見せなくても、仕草や佇まいから涙を想像できるように撮る', touches:[{kind:'linear_pair', axisA:'感情明示', axisB:'感情暗示', weight:1}] },
   { id:'v12', text:'あるシーンで、最初と最後に使いたいカットがある。その間には動きが少ない時間がある。どう編集する？', aText:'間の空気や余韻も活かして、できるだけ流れを残す', bText:'最初と最後が自然につながるように、間をカットしてテンポを整える', touches:[{kind:'linear_pair', axisA:'余韻', axisB:'テンポ', weight:1}] },
   { id:'v13', text:'披露宴の歓談中、ゲストを撮るならどちらに惹かれる？', aText:'一人のゲストにふと生まれた表情や仕草など、その瞬間が印象に残るカット', bText:'ゲスト同士の会話や視線など、人と人との関係が伝わるカット', touches:[{kind:'linear_pair', axisA:'瞬間・臨場', axisB:'空気・関係', weight:1}] },
-  { id:'v14', text:'その日の雰囲気を印象づけるカットを1つ入れるなら？', aText:'人同士の距離感ややり取りが伝わるカット', bText:'光・構図・レンズによって、空間の見え方が印象に残るカット', touches:[{kind:'linear_pair', axisA:'空気・関係', axisB:'画・表現', weight:1}] },
+  { id:'v14', text:'映像中盤、曲のサビに合わせて印象的なカットを入れるなら？', aText:'人のいい表情が印象に残るカット', bText:'光・構図・カメラワークが綺麗に決まったカット', touches:[{kind:'linear_pair', axisA:'空気・関係', axisB:'画・表現', weight:1}] },
   { id:'v15', text:'編集でどちらか1カットを残すなら？', aText:'その場で実際に生まれた、予定していなかった瞬間が残るカット', bText:'映像全体で伝えたいことにつながるカット', touches:[{kind:'linear_pair', axisA:'瞬間・臨場', axisB:'コンセプト・構成', weight:1}] },
-  { id:'v16', text:'一日の中から3〜4カットを選んで、ひとつのまとまりを作るなら？', aText:'同じ人たちの会話や視線、リアクションをつないで、その人たちの関係が伝わるようにする', bText:'時間や登場人物が違うカットをつないで、共通する意味やコンセプトが伝わるようにする', touches:[{kind:'linear_pair', axisA:'空気・関係', axisB:'コンセプト・構成', weight:1}] },
+  { id:'v16', text:'一日の中から3〜4カットを選んで、ひとつのまとまりを作るなら？', aText:'人同士の会話や視線、リアクションをつないで、関係性が伝わるようにする', bText:'時間や登場人物が違うカットをつないで、共通する意味やコンセプトが伝わるようにする', touches:[{kind:'linear_pair', axisA:'空気・関係', axisB:'コンセプト・構成', weight:1}] },
   { id:'v17', text:'撮影の合間、親族と二人きりになったら？', aText:'無理に会話せず、必要なときに声をかけられる距離にいる', bText:'撮影とは関係のない話もして、少し仲良くなる', touches:[{kind:'pair', axisA:'観察的距離', axisB:'フレンドリー力', M:3}] },
-  { id:'v18', text:'披露宴中、ゲストのグループの近くで撮影するなら？', aText:'会話の邪魔にならない距離から、そのまま様子を撮る', bText:'自分も少し会話に入りながら、近い距離で撮る', touches:[{kind:'pair', axisA:'観察的距離', axisB:'フレンドリー力', M:3}] },
-  { id:'v19', text:'ゲストの中に、明らかに楽しそうにしている人を見つけたら？', aText:'少し離れて様子を見ながら、自然に盛り上がる瞬間を撮る', bText:'近くに行って話しかけながら、その盛り上がりを撮る', touches:[{kind:'pair', axisA:'観察的距離', axisB:'フレンドリー力', M:3}] },
+  { id:'v18', text:'ゲスト（まだどんなキャラクターか掴めていない人）にカメラを向けたら、目が合いました。どうする？', aText:'相手がカメラを意識しなくなるまで少し距離を置いて、そのあと自然な様子を撮る', bText:'そのまま会話をして少し距離を縮めてから、その人の様子を撮る', touches:[{kind:'pair', axisA:'観察的距離', axisB:'フレンドリー力', M:3}] },
+  { id:'v19', text:'ゲスト同士が盛り上がっています。どう撮る？', aText:'少し距離を置いて、客観的な視点からその様子を撮る', bText:'少し近づいて、その場の一員に近い視点で撮る', touches:[{kind:'pair', axisA:'観察的距離', axisB:'フレンドリー力', M:3}] },
   ];
 
   // ============================================================
@@ -1591,6 +1594,7 @@ ${evidenceSummary}`;
       best_style: surveyPickedStyle,
       satisfaction: surveyPickedSatisfaction,
       free_text: el('survey-textarea').value,
+      name: el('survey-name').value,
     });
     state.surveySubmitted = true;
     el('survey-submit-btn').style.display = 'none';
