@@ -304,8 +304,33 @@
   .survey-lead{ font-size:12px; line-height:1.9; color:var(--text-dim); text-align:center; margin:0 0 26px; }
   .survey-field{ margin-bottom:26px; }
   .survey-question{ font-size:13.5px; font-weight:600; color:var(--text); margin:0 0 14px; text-align:center; }
-  .survey-scale-wrap .scale-track{ justify-content:center; gap:2px; }
   #survey-style-pick{ justify-content:center; }
+
+  .survey-slider-wrap{ display:flex; align-items:center; gap:14px; padding:0 2px; }
+  .survey-slider{
+    flex:1; -webkit-appearance:none; appearance:none;
+    width:100%; height:4px; border-radius:999px; background:var(--line);
+    outline:none; margin:0;
+  }
+  .survey-slider::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none;
+    width:26px; height:26px; border-radius:50%;
+    background:var(--accent); border:none; cursor:pointer;
+    transition:transform 0.15s ease;
+  }
+  .survey-slider::-webkit-slider-thumb:hover{ transform:scale(1.08); }
+  .survey-slider::-moz-range-thumb{
+    width:26px; height:26px; border-radius:50%;
+    background:var(--accent); border:none; cursor:pointer;
+    transition:transform 0.15s ease;
+  }
+  .survey-slider::-moz-range-thumb:hover{ transform:scale(1.08); }
+  .survey-slider::-moz-range-track{ height:4px; border-radius:999px; background:var(--line); }
+  .survey-slider-value{
+    min-width:26px; text-align:center;
+    font-family:'Shippori Mincho', serif; font-weight:700; font-size:15px; color:var(--accent);
+  }
+  .survey-slider-caption{ margin:10px 2px 0; }
   .survey-textarea, .survey-input{
     width:100%;
     font-family:'Shippori Mincho', serif; font-size:13.5px; color:var(--text);
@@ -463,15 +488,12 @@
 
       <div class="survey-field">
         <p class="survey-question">診断内容は嬉しかったですか？</p>
-        <div class="scale-wrap survey-scale-wrap">
-          <div class="scale-row">
-            <span class="scale-endpoint">1</span>
-            <div class="scale-track" id="survey-satisfaction-track"></div>
-            <span class="scale-endpoint">5</span>
-          </div>
-          <div class="scale-caption-row">
-            <span>いいえ</span><span></span><span>はい</span>
-          </div>
+        <div class="survey-slider-wrap">
+          <input type="range" min="1" max="10" step="1" value="5" class="survey-slider" id="survey-satisfaction-slider" aria-label="診断内容は嬉しかったですか？（1〜10）">
+          <div class="survey-slider-value" id="survey-satisfaction-value">-</div>
+        </div>
+        <div class="scale-caption-row survey-slider-caption">
+          <span>いいえ</span><span>はい</span>
         </div>
       </div>
 
@@ -923,6 +945,9 @@
     };
     surveyPickedStyle = null;
     surveyPickedSatisfaction = null;
+    surveySatisfactionTouched = false;
+    el('survey-satisfaction-slider').value = 5;
+    el('survey-satisfaction-value').textContent = '-';
     document.querySelectorAll('.occupation-option').forEach(elm=>elm.classList.remove('selected'));
     el('genre-select-wrap').style.display = 'none';
     el('genre-options-container').innerHTML = '';
@@ -1483,10 +1508,10 @@ ${evidenceSummary}`;
     el('share-overview').textContent = profile.overview;
   }
 
-  document.querySelectorAll('.style-tab').forEach(tab => {
+  document.querySelectorAll('#style-switch .style-tab').forEach(tab => {
     tab.addEventListener('click', () => {
       state.currentStyle = tab.dataset.style;
-      document.querySelectorAll('.style-tab').forEach(elm => {
+      document.querySelectorAll('#style-switch .style-tab').forEach(elm => {
         elm.classList.toggle('active', elm === tab);
       });
       renderResultText();
@@ -1554,6 +1579,14 @@ ${evidenceSummary}`;
   // ============================================================
   let surveyPickedStyle = null;
   let surveyPickedSatisfaction = null;
+  let surveySatisfactionTouched = false;
+
+  el('survey-satisfaction-slider').addEventListener('input', () => {
+    surveySatisfactionTouched = true;
+    surveyPickedSatisfaction = Number(el('survey-satisfaction-slider').value);
+    el('survey-satisfaction-value').textContent = String(surveyPickedSatisfaction);
+    el('survey-submit-btn').disabled = !(surveyPickedStyle && surveySatisfactionTouched);
+  });
 
   function renderSurveyBlock(gKey){
     const block = el('survey-block');
@@ -1572,31 +1605,11 @@ ${evidenceSummary}`;
       };
     });
 
-    const track = el('survey-satisfaction-track');
-    track.innerHTML = '';
-    [1,2,3,4,5].forEach((n, i) => {
-      const dot = document.createElement('button');
-      dot.type = 'button';
-      dot.className = 'scale-dot' + (surveyPickedSatisfaction === n ? ' selected' : '');
-      dot.setAttribute('aria-label', `満足度${n}`);
-      dot.title = String(n);
-      dot.addEventListener('click', () => {
-        surveyPickedSatisfaction = n;
-        renderSurveyBlock(gKey);
-      });
-      track.appendChild(dot);
-      if (i < 4) {
-        const line = document.createElement('div');
-        line.className = 'scale-line';
-        track.appendChild(line);
-      }
-    });
-
-    el('survey-submit-btn').disabled = !(surveyPickedStyle && surveyPickedSatisfaction);
+    el('survey-submit-btn').disabled = !(surveyPickedStyle && surveySatisfactionTouched);
   }
 
   el('survey-submit-btn').addEventListener('click', () => {
-    if (!surveyPickedStyle || !surveyPickedSatisfaction) return;
+    if (!surveyPickedStyle || !surveySatisfactionTouched) return;
     logToSheet('アンケート', {
       timestamp: new Date().toISOString(),
       session_id: sessionId,
