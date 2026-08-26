@@ -352,29 +352,34 @@
 
   <section id="view-start" class="view active">
     <div class="eyebrow">CTI — CREATOR TYPE INDICATOR</div>
-    <h1 class="hero-title">あなたの写真は、<br>なぜ良いのか。</h1>
+    <h1 class="hero-title">あなたが撮るものは、<br>なぜ良いのか。</h1>
     <p class="hero-body">あなたが無意識で大切にしている価値観を言葉で紡ぎます。</p>
 
-    <div class="genre-select">
-      <div class="genre-label">職種を選んでください</div>
-      <div class="genre-options">
-        <button class="genre-option occupation-option" data-occupation="photographer" id="occ-opt-photographer">
-          <span class="genre-checkbox occupation-radio"></span><span>フォトグラファー</span>
-        </button>
-        <button class="genre-option occupation-option" data-occupation="videographer" id="occ-opt-videographer">
-          <span class="genre-checkbox occupation-radio"></span><span>ビデオグラファー</span>
-        </button>
+    <div id="start-interactive">
+      <div class="genre-select">
+        <div class="genre-label">職種を選んでください</div>
+        <div class="genre-options">
+          <button class="genre-option occupation-option" data-occupation="photographer" id="occ-opt-photographer">
+            <span class="genre-checkbox occupation-radio"></span><span>フォトグラファー</span>
+          </button>
+          <button class="genre-option occupation-option" data-occupation="videographer" id="occ-opt-videographer">
+            <span class="genre-checkbox occupation-radio"></span><span>ビデオグラファー</span>
+          </button>
+        </div>
       </div>
+
+      <div class="genre-select" id="genre-select-wrap" style="display:none;">
+        <div class="genre-label">診断するジャンルを選んでください（複数選択可）</div>
+        <div class="genre-options" id="genre-options-container"></div>
+        <div class="genre-hint">両方選ぶと、続けて両方の診断に回答できます。結果はそれぞれ別ページで表示されます。</div>
+      </div>
+
+      <p class="pre-cta-note">正解はありません。直感で答えていってください。</p>
+      <p class="pre-cta-note" id="test-deadline-note"></p>
+      <button class="btn-primary" id="start-btn" disabled>診断に進む</button>
     </div>
 
-    <div class="genre-select" id="genre-select-wrap" style="display:none;">
-      <div class="genre-label">診断するジャンルを選んでください（複数選択可）</div>
-      <div class="genre-options" id="genre-options-container"></div>
-      <div class="genre-hint">両方選ぶと、続けて両方の診断に回答できます。結果はそれぞれ別ページで表示されます。</div>
-    </div>
-
-    <p class="pre-cta-note">正解はありません。直感で答えていってください。</p>
-    <button class="btn-primary" id="start-btn" disabled>診断に進む</button>
+    <p class="pre-cta-note" id="test-closed-note" style="display:none;">このテスト診断の受付は終了しました。ご協力いただきありがとうございました。</p>
   </section>
 
   <section id="view-transition" class="view">
@@ -392,6 +397,10 @@
       <p class="ab-line"><span class="ab-mark">A</span><span id="option-a-text"></span></p>
       <p class="ab-line"><span class="ab-mark">B</span><span id="option-b-text"></span></p>
     </div>
+    <label class="discomfort-check">
+      <input type="checkbox" id="discomfort-checkbox">
+      <span>この設問、言い回しや状況設定に少し違和感がある</span>
+    </label>
     <div class="scale-wrap">
       <div class="scale-row">
         <span class="scale-endpoint">A</span>
@@ -406,10 +415,6 @@
       <button class="back-link" id="back-btn">← 前の質問</button>
       <button class="back-link" id="top-btn">トップページへ</button>
     </div>
-    <label class="discomfort-check">
-      <input type="checkbox" id="discomfort-checkbox">
-      <span>この設問、言い回しや状況設定に少し違和感がある</span>
-    </label>
   </section>
 
   <section id="view-loading" class="view">
@@ -452,16 +457,7 @@
       <p class="survey-lead">上のA・B・Cのタブを切り替えて見比べたうえで、よろしければ簡単なアンケートにご協力ください</p>
 
       <div class="survey-field">
-        <p class="survey-question">どの文章が一番しっくりきましたか？</p>
-        <div class="style-switch" id="survey-style-pick">
-          <button type="button" class="style-tab" data-survey-style="default">A</button>
-          <button type="button" class="style-tab" data-survey-style="mbti">B</button>
-          <button type="button" class="style-tab" data-survey-style="fortune">C</button>
-        </div>
-      </div>
-
-      <div class="survey-field">
-        <p class="survey-question">診断結果への満足度は？</p>
+        <p class="survey-question">診断内容は嬉しかったですか？</p>
         <div class="scale-wrap survey-scale-wrap">
           <div class="scale-row">
             <span class="scale-endpoint">1</span>
@@ -469,8 +465,17 @@
             <span class="scale-endpoint">5</span>
           </div>
           <div class="scale-caption-row">
-            <span>不満</span><span></span><span>満足</span>
+            <span>いいえ</span><span></span><span>はい</span>
           </div>
+        </div>
+      </div>
+
+      <div class="survey-field">
+        <p class="survey-question">どの文章が好みだった？</p>
+        <div class="style-switch" id="survey-style-pick">
+          <button type="button" class="style-tab" data-survey-style="default">A</button>
+          <button type="button" class="style-tab" data-survey-style="mbti">B</button>
+          <button type="button" class="style-tab" data-survey-style="fortune">C</button>
         </div>
       </div>
 
@@ -482,11 +487,6 @@
 
       <button class="btn-primary" id="survey-submit-btn" disabled>アンケートを送信する</button>
       <p class="survey-thanks" id="survey-thanks" style="display:none;">ご回答ありがとうございました。</p>
-    </div>
-
-    <div class="debug-toggle-wrap">
-      <button class="debug-toggle" id="debug-toggle">開発者用：数値を表示</button>
-      <div class="debug-panel" id="debug-panel" style="display:none;"></div>
     </div>
   </section>
 
@@ -870,6 +870,21 @@
     views.forEach(v => el('view-'+v).classList.toggle('active', v===name));
   }
 
+  // テスト診断の受付終了日時（日本時間 2026年8月28日 23:59）
+  const TEST_CLOSE_AT = new Date('2026-08-28T23:59:00+09:00');
+  function isTestClosed(){
+    return Date.now() >= TEST_CLOSE_AT.getTime();
+  }
+  if (isTestClosed()) {
+    el('start-interactive').style.display = 'none';
+    el('test-closed-note').style.display = '';
+  } else {
+    const jstParts = new Intl.DateTimeFormat('ja-JP', {
+      timeZone: 'Asia/Tokyo', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false,
+    }).formatToParts(TEST_CLOSE_AT).reduce((acc, p) => { acc[p.type] = p.value; return acc; }, {});
+    el('test-deadline-note').textContent = `${jstParts.year}年${jstParts.month}月${jstParts.day}日 ${jstParts.hour}:${jstParts.minute}に受付を終了します。`;
+  }
+
   // 職種ごとに選べるジャンル。available:false は選択肢自体は見せるが選べない(準備中)。
   const OCCUPATION_GENRES = {
     photographer: [
@@ -1101,21 +1116,13 @@
     return { bipolar, values, notable, type, totals, axisMax };
   }
 
-  function buildDebugHTML(results){
+  // 画面には表示せず、スプレッドシートの回答ログに載せるための数値サマリー（開発用）
+  function buildDebugSummary(results){
     const bipolarLines = results.bipolar
-      .map(a => `${a.poleA}(${a.totalA}) ⇔ ${a.poleB}(${a.totalB})：${a.percent}%（${a.label}）`).join('<br>');
+      .map(a => `${a.poleA}(${a.totalA}) / ${a.poleB}(${a.totalB})：${a.percent}%（${a.label}）`).join(' | ');
     const valueLines = results.values
-      .map(v => `${v.name}：${v.percent}%${results.notable.includes(v) ? '　★際立つ' : ''}`).join('<br>');
-    return `
-      <dl>
-        <dt>タイプ判定</dt>
-        <dd>${results.type.name}（${results.type.tagline}）</dd>
-        <dt>対極軸</dt>
-        <dd>${bipolarLines}</dd>
-        <dt>独立軸（それぞれ自分自身の最大値に対する割合）</dt>
-        <dd>${valueLines}</dd>
-      </dl>
-    `;
+      .map(v => `${v.name}：${v.percent}%${results.notable.includes(v) ? '(際立つ)' : ''}`).join(' | ');
+    return `タイプ判定: ${results.type.name}（${results.type.tagline}） / 対極軸: ${bipolarLines} / 独立軸: ${valueLines}`;
   }
 
   // ============================================================
@@ -1379,6 +1386,7 @@ ${evidenceSummary}`;
         type_name: results.type.name,
         answers_summary: summary,
         answers_json: JSON.stringify(answersJson),
+        debug_summary: buildDebugSummary(results),
       });
 
       const flags = state.discomfortFlags[g] || {};
@@ -1483,8 +1491,6 @@ ${evidenceSummary}`;
   function renderResult(){
     const gKey = state.currentResultGenre;
     const results = state.resultsByGenre[gKey];
-
-    el('debug-panel').innerHTML = buildDebugHTML(results);
 
     el('type-name').textContent = results.type.name;
     el('type-tagline').textContent = results.type.tagline;
@@ -1638,13 +1644,6 @@ ${evidenceSummary}`;
 
   el('reset-btn').addEventListener('click', () => {
     resetToTop();
-  });
-
-  el('debug-toggle').addEventListener('click', () => {
-    const panel = el('debug-panel');
-    const isHidden = panel.style.display === 'none';
-    panel.style.display = isHidden ? 'block' : 'none';
-    el('debug-toggle').textContent = isHidden ? '開発者用：数値を隠す' : '開発者用：数値を表示';
   });
 </script>
 </body>
