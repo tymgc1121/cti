@@ -251,7 +251,11 @@
 
   .style-switch{
     display:flex; gap:8px; justify-content:center; flex-wrap:wrap;
-    margin:0 0 30px;
+    margin:0 0 10px;
+  }
+  .style-switch-hint{
+    font-size:11px; color:var(--text-dim); text-align:center;
+    margin:0 0 26px;
   }
   .style-tab{
     font-family:'Shippori Mincho', serif; font-size:12px;
@@ -432,6 +436,7 @@
       <button class="style-tab" data-style="mbti">B</button>
       <button class="style-tab" data-style="fortune">C</button>
     </div>
+    <p class="style-switch-hint">文体が３パターンあります</p>
     <p class="overview-text" id="overview-text"></p>
     <div id="sections-container"></div>
 
@@ -471,7 +476,7 @@
       </div>
 
       <div class="survey-field">
-        <p class="survey-question">どの文章が好みだった？</p>
+        <p class="survey-question">どの文体が好みでしたか？</p>
         <div class="style-switch" id="survey-style-pick">
           <button type="button" class="style-tab" data-survey-style="default">A</button>
           <button type="button" class="style-tab" data-survey-style="mbti">B</button>
@@ -482,7 +487,7 @@
       <div class="survey-field">
         <p class="survey-question">ご自由にどうぞ（任意）</p>
         <textarea class="survey-textarea" id="survey-textarea" placeholder="感想などを聞かせてください"></textarea>
-        <input type="text" class="survey-input" id="survey-name" placeholder="名前を記入いただけると幸いです">
+        <input type="text" class="survey-input" id="survey-name" placeholder="名前">
       </div>
 
       <button class="btn-primary" id="survey-submit-btn" disabled>アンケートを送信する</button>
