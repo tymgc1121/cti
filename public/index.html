@@ -897,15 +897,16 @@
     views.forEach(v => el('view-'+v).classList.toggle('active', v===name));
   }
 
-  // テスト診断の受付終了日時（日本時間 2026年8月28日 23:59）
+  // テスト診断の受付終了日時（日本時間）。再度締め切りたくなったら TEST_CLOSE_ENABLED を true にし、日時を更新する。
+  const TEST_CLOSE_ENABLED = false;
   const TEST_CLOSE_AT = new Date('2026-08-28T23:59:00+09:00');
   function isTestClosed(){
-    return Date.now() >= TEST_CLOSE_AT.getTime();
+    return TEST_CLOSE_ENABLED && Date.now() >= TEST_CLOSE_AT.getTime();
   }
   if (isTestClosed()) {
     el('start-interactive').style.display = 'none';
     el('test-closed-note').style.display = '';
-  } else {
+  } else if (TEST_CLOSE_ENABLED) {
     const jstParts = new Intl.DateTimeFormat('ja-JP', {
       timeZone: 'Asia/Tokyo', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false,
     }).formatToParts(TEST_CLOSE_AT).reduce((acc, p) => { acc[p.type] = p.value; return acc; }, {});
