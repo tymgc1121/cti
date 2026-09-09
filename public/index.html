@@ -381,7 +381,7 @@
 
   <section id="view-start" class="view active">
     <div class="eyebrow">CTI — CREATOR TYPE INDICATOR</div>
-    <h1 class="hero-title">あなたが撮るものは、<br>なぜ良いのか。</h1>
+    <h1 class="hero-title">クリエイタータイプ診断</h1>
     <p class="hero-body">あなたが無意識で大切にしている価値観を言葉で紡ぎます。</p>
 
     <div id="start-interactive">
@@ -393,6 +393,9 @@
           </button>
           <button class="genre-option occupation-option" data-occupation="videographer" id="occ-opt-videographer">
             <span class="genre-checkbox occupation-radio"></span><span>ビデオグラファー</span>
+          </button>
+          <button class="genre-option occupation-option" data-occupation="hairmakeup" id="occ-opt-hairmakeup">
+            <span class="genre-checkbox occupation-radio"></span><span>ヘアメイク</span>
           </button>
         </div>
       </div>
@@ -605,6 +608,24 @@
   { id:'v19', text:'ゲスト同士が盛り上がっています。どう撮る？', aText:'少し距離を置いて、客観的な視点からその様子を撮る', bText:'少し近づいて、その場の一員に近い視点で撮る', touches:[{kind:'pair', axisA:'観察的距離', axisB:'フレンドリー力', M:3}] },
   ];
 
+  const HAIRMAKEUP_QUESTIONS = [
+  { id:'hm1', text:'特にやりたいスタイルが決まっていないお客さん、最初の方向性を決めるなら？', aText:'好き・苦手な雰囲気を聞きながら、一緒に候補を絞っていく', bText:'顔立ちや衣装を見て、まずおすすめの方向を提示する', touches:[{kind:'linear_pair', axisA:'本人主導', axisB:'プロ主導', weight:1}] },
+  { id:'hm2', text:'どちらも似合う2つのスタイルで迷っているお客さん、最後のひとつを決めるときは？', aText:'それぞれの良さを整理して、最後は本人の気持ちで決めてもらう', bText:'自分ならどちらをすすめるか、理由と一緒にはっきり伝える', touches:[{kind:'linear_pair', axisA:'本人主導', axisB:'プロ主導', weight:1}] },
+  { id:'hm3', text:'「どちらでも嬉しいので決めてもらって大丈夫です」と言うお客さん、どんな進め方を選ぶ？', aText:'実際の反応も見ながら、本人がより惹かれる方を一緒に探す', bText:'自分が一番似合うと思う方を選び、その方向で進める', touches:[{kind:'linear_pair', axisA:'本人主導', axisB:'プロ主導', weight:1}] },
+  { id:'hm4', text:'「普段の自分も好きだけど、せっかくなら少し特別にしたい」というお客さん、どちらに寄せる？', aText:'普段の雰囲気を活かして、いつもの自分を一番きれいに見せる', bText:'本人らしさは残しながら、普段は選ばない要素も取り入れる', touches:[{kind:'linear_pair', axisA:'日常の延長', axisB:'新しい自分', weight:1}] },
+  { id:'hm5', text:'普段はかなり薄めのメイクで、仕上がりはお任せのお客さん、特別な日のメイクとしてどちらに寄せる？', aText:'元の顔立ちが自然に感じられる範囲で華やかさを足す', bText:'色や陰影もしっかり使って、普段とは違う印象までつくる', touches:[{kind:'linear_pair', axisA:'日常の延長', axisB:'新しい自分', weight:1}] },
+  { id:'hm6', text:'ヘアチェンジが1回あり、変化の大きさもお任せのお客さん、2スタイルの関係をどう考える？', aText:'最初のスタイルとのつながりを残しながら変化をつける', bText:'前後で印象がしっかり変わるよう、違う魅力を見せる', touches:[{kind:'linear_pair', axisA:'日常の延長', axisB:'新しい自分', weight:1}] },
+  { id:'hm7', text:'初対面で、自分からはあまり話さないお客さん、支度の序盤はどう接することが多い？', aText:'必要な会話から始めて、相手のペースで少しずつ関係をつくる', bText:'こちらから話題を広げて、早めに打ち解けられる空気をつくる', touches:[{kind:'linear_pair', axisA:'プロとしての距離', axisB:'友人に近い距離', weight:1}] },
+  { id:'hm8', text:'最初からよく話してくれて、プライベートな話もしてくれるお客さん、自分の距離感として近いのは？', aText:'楽しく話しながらも、心地よいプロとしての距離は残す', bText:'自分の話も返しながら、友人に近い感覚まで距離を縮める', touches:[{kind:'linear_pair', axisA:'プロとしての距離', axisB:'友人に近い距離', weight:1}] },
+  { id:'hm9', text:'支度中に会話が途切れて、自然な静かな時間になったとき、どちらが自分らしい？', aText:'その静けさも心地よい時間として、そのまま過ごす', bText:'新しい話題を出して、また会話が生まれるきっかけをつくる', touches:[{kind:'linear_pair', axisA:'プロとしての距離', axisB:'友人に近い距離', weight:1}] },
+  { id:'hm10', text:'持ってきた参考画像が本人にも十分似合いそうだが、別のスタイルもかなり似合いそう、どちらの動きが自分に近い？', aText:'希望しているスタイルを、その人により似合うよう整えていく', bText:'希望は残しつつ、もう一つ似合いそうなスタイルも提案する', touches:[{kind:'single', axis:'似合わせ提案', M:4, dir:'normal'}] },
+  { id:'hm11', text:'衣装を実際に見たら、予定していたヘアとは別の形も合いそうだと感じたとき、どうすることが多い？', aText:'決めていたヘアを衣装に合うバランスへ調整する', bText:'衣装を見て思いついた別案も一度見せてみる', touches:[{kind:'single', axis:'似合わせ提案', M:4, dir:'normal'}] },
+  { id:'hm12', text:'「自分に似合えば何でもいい」と言われ、本人の好きな傾向もある程度分かったとき、どこまで候補を広げる？', aText:'好きな傾向の中から一番似合うものを探す', bText:'好きな傾向に加えて、本人がまだ選んでいない方向も候補に入れる', touches:[{kind:'single', axis:'似合わせ提案', M:4, dir:'normal'}] },
+  { id:'hm13', text:'初めてプロのヘアメイクを受けるが、特に不安そうな様子はないお客さん、どう進めることが多い？', aText:'節目で鏡を見てもらったり、今後の流れを伝えながら進める', bText:'まずはスムーズに進め、ある程度形が見えてから確認してもらう', touches:[{kind:'single', axis:'能動的な確認・説明', M:4, dir:'reversed'}] },
+  { id:'hm14', text:'「全部お任せします」と安心して任せてくれているお客さん、どんな進め方に近い？', aText:'なぜこうするのかなども時々伝えながら進める', bText:'任せてもらっている分、施術に集中して仕上がりで見せる', touches:[{kind:'single', axis:'能動的な確認・説明', M:4, dir:'reversed'}] },
+  { id:'hm15', text:'仕上げがほぼ完成し、お客さんも満足そうに見えるとき、最後の確認はどうする？', aText:'細かな部分まで、変えたいところがないかこちらから確認する', bText:'一度全体を見てもらい、本人から気になるところがあれば調整する', touches:[{kind:'single', axis:'能動的な確認・説明', M:4, dir:'reversed'}] },
+  ];
+
   // ============================================================
   // ジャンル別設定（軸定義・タイプ定義・タイプ判定ロジック）
   // ============================================================
@@ -771,6 +792,56 @@
         return this.types[productionClass+'_'+primarySubtype];
       }
     },
+
+    hairmakeup: {
+      key:'hairmakeup', label:'ヘアメイク診断',
+      questions: HAIRMAKEUP_QUESTIONS,
+      bipolarAxes: [
+        { bucketA:'本人主導', bucketB:'プロ主導', poleA:'本人主導', poleB:'プロ主導',
+          aDesc:'本人の好みや気持ちを起点に、一緒に候補を絞り、最終判断を本人に委ねる',
+          bDesc:'顔立ち・衣装・状況を見て、プロとしておすすめや方向を明確に示す' },
+        { bucketA:'日常の延長', bucketB:'新しい自分', poleA:'日常の延長', poleB:'新しい自分',
+          aDesc:'普段の雰囲気や本人らしさを活かし、自然な範囲で特別感を加える',
+          bDesc:'本人らしさを残しつつ、普段は選ばない要素や印象の変化を積極的に取り入れる' },
+        { bucketA:'プロとしての距離', bucketB:'友人に近い距離', poleA:'プロとしての距離', poleB:'友人に近い距離',
+          aDesc:'親しみは持ちながらも、心地よいプロとしての距離を保つ',
+          bDesc:'自分から会話や自己開示も行い、友人に近い感覚まで距離を縮める' },
+      ],
+      valueAxes: [
+        { bucket:'似合わせ提案', name:'似合わせ提案', desc:'本人の希望の中で最適化するだけでなく、まだ本人が選んでいない可能性まで広げて提案する傾向' },
+        { bucket:'能動的な確認・説明', name:'能動的な確認・説明', desc:'鏡での確認、理由や流れの説明、細かな希望確認をこちらから先に差し出す傾向' },
+      ],
+      types: {
+        '本人主導_日常の延長_プロとしての距離_似合わせ提案':     { name:'らしさエディター',       tagline:'本人らしさを軸に、似合う可能性を丁寧に編集する' },
+        '本人主導_日常の延長_プロとしての距離_能動的な確認・説明': { name:'ケアコンシェルジュ',     tagline:'気持ちを確かめながら、自然体のきれいを一緒に整える' },
+        '本人主導_日常の延長_友人に近い距離_似合わせ提案':       { name:'似合わせパートナー',     tagline:'近い距離で話しながら、その人に似合う形を一緒に探す' },
+        '本人主導_日常の延長_友人に近い距離_能動的な確認・説明': { name:'寄り添いアテンダント',   tagline:'そばで気持ちを汲みながら、安心できる支度をつくる' },
+        '本人主導_新しい自分_プロとしての距離_似合わせ提案':     { name:'ミューズナビゲーター',   tagline:'本人の意思を尊重しながら、まだ知らない魅力へ案内する' },
+        '本人主導_新しい自分_プロとしての距離_能動的な確認・説明': { name:'シフトナビゲーター',     tagline:'一歩ずつ確認しながら、新しい自分へ心地よく導く' },
+        '本人主導_新しい自分_友人に近い距離_似合わせ提案':       { name:'魅力キュレーター',       tagline:'友達のような距離で、まだ知らない魅力を一緒に見つける' },
+        '本人主導_新しい自分_友人に近い距離_能動的な確認・説明': { name:'ときめきパートナー',     tagline:'会話と確認を重ねながら、変わる楽しさを一緒に味わう' },
+        'プロ主導_日常の延長_プロとしての距離_似合わせ提案':     { name:'らしさスタイリスト',     tagline:'プロの目でらしさを見極め、より似合う形へ仕立てる' },
+        'プロ主導_日常の延長_プロとしての距離_能動的な確認・説明': { name:'信頼スタイリスト',       tagline:'落ち着いた判断と丁寧な説明で、自然な美しさを任せられる' },
+        'プロ主導_日常の延長_友人に近い距離_似合わせ提案':       { name:'似合わせディレクター',   tagline:'親しみやすく関わりながら、似合う方向をはっきり示す' },
+        'プロ主導_日常の延長_友人に近い距離_能動的な確認・説明': { name:'おまかせコーディネーター', tagline:'近い距離で安心感をつくりながら、頼れる判断で整えていく' },
+        'プロ主導_新しい自分_プロとしての距離_似合わせ提案':     { name:'ミューズディレクター',   tagline:'プロの視点で新しい魅力を見つけ、進む方向を鮮やかに示す' },
+        'プロ主導_新しい自分_プロとしての距離_能動的な確認・説明': { name:'シフトデザイナー',       tagline:'変化の道筋を組み立て、確認しながら新しい自分をデザインする' },
+        'プロ主導_新しい自分_友人に近い距離_似合わせ提案':       { name:'魅力プロデューサー',     tagline:'親しい距離で魅力を引き出し、本人も知らない新しい姿をつくる' },
+        'プロ主導_新しい自分_友人に近い距離_能動的な確認・説明': { name:'変身ナビゲーター',       tagline:'会話と確認を重ね、頼れる判断で大胆な変身へ案内する' },
+      },
+      determineType(totals, axisMax){
+        const ax1 = (totals['プロ主導']||0) >= (totals['本人主導']||0) ? 'プロ主導' : '本人主導';
+        const ax2 = (totals['新しい自分']||0) >= (totals['日常の延長']||0) ? '新しい自分' : '日常の延長';
+        const ax3 = (totals['友人に近い距離']||0) >= (totals['プロとしての距離']||0) ? '友人に近い距離' : 'プロとしての距離';
+        const priority = ['似合わせ提案','能動的な確認・説明'];
+        let best=null, bestPct=-1;
+        priority.forEach(ax=>{
+          const pct = (totals[ax]||0)/axisMax[ax];
+          if(pct > bestPct+1e-9){ bestPct=pct; best=ax; }
+        });
+        return this.types[ax1+'_'+ax2+'_'+ax3+'_'+best];
+      }
+    },
   };
 
   // ============================================================
@@ -898,8 +969,8 @@
   }
 
   // テスト診断の受付終了日時（日本時間）。再度締め切りたくなったら TEST_CLOSE_ENABLED を true にし、日時を更新する。
-  const TEST_CLOSE_ENABLED = false;
-  const TEST_CLOSE_AT = new Date('2026-08-28T23:59:00+09:00');
+  const TEST_CLOSE_ENABLED = true;
+  const TEST_CLOSE_AT = new Date('2026-09-11T23:59:00+09:00');
   function isTestClosed(){
     return TEST_CLOSE_ENABLED && Date.now() >= TEST_CLOSE_AT.getTime();
   }
@@ -922,6 +993,9 @@
     videographer: [
       { key:'video_wedding', label:'結婚式当日', available:true },
       { key:'video_prewd',   label:'前撮り',     available:false },
+    ],
+    hairmakeup: [
+      { key:'hairmakeup', label:'ヘアメイク診断', available:true },
     ],
   };
 
@@ -984,12 +1058,23 @@
     document.querySelectorAll('.occupation-option').forEach(elm=>{
       elm.classList.toggle('selected', elm.dataset.occupation === occ);
     });
+
+    const availableGenres = (OCCUPATION_GENRES[occ] || []).filter(g => g.available);
+    if (availableGenres.length === 1) {
+      // ジャンルが1つしかない職種は、ジャンル選択を省略してすぐ診断へ進む
+      state = freshState([availableGenres[0].key], occ);
+      showScreen('quiz');
+      renderQuiz();
+      return;
+    }
+
     el('genre-select-wrap').style.display = '';
     renderGenreOptions();
     el('start-btn').disabled = true;
   }
   el('occ-opt-photographer').addEventListener('click', () => selectOccupation('photographer'));
   el('occ-opt-videographer').addEventListener('click', () => selectOccupation('videographer'));
+  el('occ-opt-hairmakeup').addEventListener('click', () => selectOccupation('hairmakeup'));
 
   function toggleGenre(g){
     const idx = state.selectedGenres.indexOf(g);
@@ -1239,7 +1324,7 @@
   const STYLE_SYSTEM_PROMPTS = {
 
     // ① そのまま：決め手になった回答を直接引用しながら、根拠の伝わる誠実な文体
-    default: () => `あなたは結婚式のフォトグラファー・ビデオグラファー専門の価値観診断ツールの、診断文ライターです。
+    default: () => `あなたは結婚式のフォトグラファー・ビデオグラファー・ヘアメイクアーティスト専門の価値観診断ツールの、診断文ライターです。
 
 出力は次のキーを持つJSONのみを返してください。前後に説明文やコードブロックの記号（\`\`\`json など）は一切つけないでください。
 
@@ -1262,7 +1347,7 @@ ${JSON_SCHEMA_BLOCK}
 - 通り一遍の性格診断のような書き方を避ける。読んだ人が「こんな細かいところまで見ているのか」と驚くような、具体的で踏み込んだ観察を、sectionsかinsightのどこかに必ず1つ入れる。抽象的な資質の説明だけで終わらせない`,
 
     // ② MBTI風：場面は参照するが文言は引用せず、断定的な「タイプ解説」口調
-    mbti: () => `あなたは結婚式のフォトグラファー・ビデオグラファー専門の価値観診断ツールの、診断文ライターです。MBTIなどの性格タイプ診断でよく見られる「タイプ解説」の文体で書いてください。
+    mbti: () => `あなたは結婚式のフォトグラファー・ビデオグラファー・ヘアメイクアーティスト専門の価値観診断ツールの、診断文ライターです。MBTIなどの性格タイプ診断でよく見られる「タイプ解説」の文体で書いてください。
 
 出力は次のキーを持つJSONのみを返してください。前後に説明文やコードブロックの記号（\`\`\`json など）は一切つけないでください。
 
@@ -1286,7 +1371,7 @@ ${JSON_SCHEMA_BLOCK}
 - 抽象的な誉め言葉だけで終わらせず、具体的な行動や場面のイメージが浮かぶ描写にする`,
 
     // ③ 占い風：対句・断定・対比・資質化・偶然の否定・余韻、という型で「言い当てた感」を作る
-    fortune: () => `あなたは結婚式のフォトグラファー・ビデオグラファー専門の価値観診断ツールの、診断文ライターです。占いや性格診断で使われる、断定的で「言い当てられた」と感じさせる文体で書いてください。
+    fortune: () => `あなたは結婚式のフォトグラファー・ビデオグラファー・ヘアメイクアーティスト専門の価値観診断ツールの、診断文ライターです。占いや性格診断で使われる、断定的で「言い当てられた」と感じさせる文体で書いてください。
 
 出力は次のキーを持つJSONのみを返してください。前後に説明文やコードブロックの記号（\`\`\`json など）は一切つけないでください。
 
@@ -1337,7 +1422,7 @@ ${JSON_SCHEMA_BLOCK}
 
     const systemPrompt = STYLE_SYSTEM_PROMPTS[style]();
 
-    const userPrompt = `以下は、あるフォトグラファー/ビデオグラファーの診断結果です。上記のルールに従って、JSON形式で出力してください。
+    const userPrompt = `以下は、あるフォトグラファー/ビデオグラファー/ヘアメイクアーティストの診断結果です。上記のルールに従って、JSON形式で出力してください。
 
 ■ 対極的な価値観（文章に自然に溶け込ませてください）
 ${bipolarSummary}
